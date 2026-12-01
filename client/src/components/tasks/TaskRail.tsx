@@ -17,6 +17,7 @@ import { cn } from '@/lib/utils'
 import { parseSearchTerms, taskMatchesTerms } from '@/lib/taskSearch'
 import { TaskSearchBox } from './TaskSearchBox'
 import { RailGitStatus } from './RailGitStatus'
+import { openWorkOnTasks } from './WorkQueueChip'
 
 // The viewer pulls in the review panel and the diff renderer; the rail is on
 // screen next to every terminal and must not carry them until a task is opened.
@@ -280,6 +281,14 @@ export function TaskRail({ projectId }: { projectId: string }) {
             </DropdownMenuRadioGroup>
           </DropdownMenuContent>
         </DropdownMenu>
+        <button
+          onClick={() => openWorkOnTasks(projectId)}
+          title="Work on tasks: start the To Do list with agents"
+          className="flex h-6 shrink-0 items-center gap-1 rounded border px-2 text-[11px] font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+        >
+          <Play className="h-3 w-3" />
+          Work
+        </button>
         <button
           onClick={() => setCreating(true)}
           className="flex h-6 shrink-0 items-center gap-1 rounded bg-primary px-2 text-[11px] font-medium text-primary-foreground transition-opacity hover:opacity-90"

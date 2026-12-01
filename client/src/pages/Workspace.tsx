@@ -28,6 +28,8 @@ import { ExplorerView } from '@/components/layout/views/ExplorerView'
 import { useActivity } from '@/hooks/useActivity'
 import { DeployBadge } from '@/components/deploy/DeployBadge'
 import { toast } from 'sonner'
+import { WorkQueueChip } from '@/components/tasks/WorkQueueChip'
+import { useWorkRuns } from '@/hooks/useWorkQueue'
 
 export function Workspace() {
   const { projectId } = useParams<{ projectId: string }>()
@@ -73,6 +75,7 @@ export function Workspace() {
   }, [setWorkspaceMode])
 
   const { milestoneId, setMilestoneId } = useActiveMilestone(projectId || '')
+  const workRun = useWorkRuns().find(r => r.projectId === projectId)
 
   const launchTerminal = useLaunchTerminal()
   const openFolder = useOpenFolder()
@@ -242,6 +245,8 @@ export function Workspace() {
 
         {/* Nothing is drawn when the project has no deploy linked */}
         <DeployBadge projectId={project.id} />
+
+        {workRun && <WorkQueueChip run={workRun} />}
 
         {/* Claude is the core workflow — one click, no popover in the way.
             Right-click offers the YOLO variant and the rest of the project

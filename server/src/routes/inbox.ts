@@ -51,6 +51,25 @@ export async function inboxRoutes(app: FastifyInstance) {
   app.post<{ Params: { id: string } }>('/api/inbox/review/:id/discard', (request, reply) =>
     relayed(() => inbox.review.discard(request.params.id))(request, reply));
 
+  // The agent that investigated a client's question posts its answer here;
+  // it goes on to the inbox from this side, where the token lives.
+  app.post<{ Params: { demandId: string }; Body: { text?: string; evidence?: unknown } }>(
+    '/api/inbox/questions/:demandId/answer',
+    async (request, reply) => {
+      const text = typeof request.body?.text === 'string' ? request.body.text.trim() : '';
+      if (!text) return reply.status(400).send({ error: 'text is required' });
+      const evidence = Array.isArray(request.body?.evidence)
+        ? request.body.evidence.filter((e): e is string => typeof e === 'string' && !!e.trim()).slice(0, 20)
+        : undefined;
+      try {
+        await inbox.answerQuestion(request.params.demandId, text.slice(0, 8000), evidence);
+        return { ok: true };
+      } catch (err: any) {
+        return reply.status(err.statusCode || 502).send({ error: err.message });
+      }
+    },
+  );
+
   app.delete('/api/inbox', async () => {
     await inbox.disconnect();
     return inbox.getStatus();

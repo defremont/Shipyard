@@ -1,5 +1,6 @@
 import { useState, useCallback, useDeferredValue, useMemo, useRef, useEffect, memo, lazy, Suspense } from 'react'
-import { Plus, Inbox, Loader, CheckCircle2, Copy, Import, LayoutGrid, List, ChevronDown, CheckCheck, Eye, EyeOff, FileText, MoreHorizontal } from 'lucide-react'
+import { Play, Plus, Inbox, Loader, CheckCircle2, Copy, Import, LayoutGrid, List, ChevronDown, CheckCheck, Eye, EyeOff, FileText, MoreHorizontal } from 'lucide-react'
+import { openWorkOnTasks } from './WorkQueueChip'
 import {
   DndContext,
   DragOverlay,
@@ -702,6 +703,10 @@ export function TaskBoard({ projectId, projectName, projectPath, milestoneId, on
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
+          <Button size="sm" variant="outline" className="h-7 gap-1 text-xs" onClick={() => openWorkOnTasks(projectId)}>
+            <Play className="h-3.5 w-3.5" />
+            Work on tasks
+          </Button>
           <Button size="sm" className="h-7 gap-1 text-xs" onClick={handleNew}>
             <Plus className="h-3.5 w-3.5" />
             New Task

@@ -181,6 +181,7 @@ export interface InboxStatus {
   lastCreated: number
   imported: number
   portalApplied?: number
+  investigated?: number
 }
 
 /** A demand waiting for review in the WhatsApp inbox (GET /inbox/review). */
@@ -620,10 +621,10 @@ export const api = {
     request<{ sessions: TerminalSessionInfo[] }>(
       `/terminal/sessions${projectId ? `?projectId=${projectId}` : ''}`
     ),
-  createTerminalSession: (projectId: string, type = 'shell', cols = 80, rows = 24, taskId?: string, prompt?: string, agent?: string, resume?: { id: string; title?: string }) =>
+  createTerminalSession: (projectId: string, type = 'shell', cols = 80, rows = 24, taskId?: string, prompt?: string, agent?: string, resume?: { id: string; title?: string }, label?: string) =>
     request<TerminalSessionInfo>(
       '/terminal/sessions',
-      { method: 'POST', body: JSON.stringify({ projectId, type, cols, rows, ...(taskId ? { taskId } : {}), ...(prompt ? { prompt } : {}), ...(agent ? { agent } : {}), ...(resume ? { resume: resume.id, resumeTitle: resume.title } : {}) }) }
+      { method: 'POST', body: JSON.stringify({ projectId, type, cols, rows, ...(taskId ? { taskId } : {}), ...(prompt ? { prompt } : {}), ...(agent ? { agent } : {}), ...(resume ? { resume: resume.id, resumeTitle: resume.title } : {}), ...(label ? { label } : {}) }) }
     ),
   getClaudeConversations: (projectId?: string, limit?: number) =>
     request<{ conversations: ClaudeConversation[] }>(

@@ -1,12 +1,13 @@
 import { memo, useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { ArrowUp, Check, CornerDownLeft, GitCommit, SquareTerminal } from 'lucide-react'
+import { ArrowUp, Check, CornerDownLeft, GitCommit, Play, SquareTerminal } from 'lucide-react'
 import { toast } from 'sonner'
 import { api } from '@/lib/api'
 import { useProjects } from '@/hooks/useProjects'
 import { useAllTasks } from '@/hooks/useTasks'
-import { useTabs } from '@/hooks/useTabs'
 import { useTerminalTabs, type SessionStatus, type TerminalTabInfo } from '@/hooks/useTerminalTabs'
+import { WorkQueueChip, openWorkOnTasks } from '@/components/tasks/WorkQueueChip'
+import { sessionLineOf, useWorkRuns } from '@/hooks/useWorkQueue'
 import { SessionStatusIcon } from '@/components/terminals/SessionStatusIcon'
 import { cn } from '@/lib/utils'
 
@@ -65,7 +66,7 @@ function ProjectGit({ projectId }: { projectId: string }) {
   )
 }
 
-const AgentCard = memo(function AgentCard({ tab, projectName, lines, fill, index }: { tab: TerminalTabInfo; projectName: string; lines?: string[]; fill?: boolean; index: number }) {
+const AgentCard = memo(function AgentCard({ tab, projectName, lines, fill, index, runLine }: { tab: TerminalTabInfo; projectName: string; lines?: string[]; fill?: boolean; index: number; runLine?: string | null }) {
   const [answer, setAnswer] = useState('')
   const waiting = tab.status === 'question'
 
@@ -132,7 +133,7 @@ const AgentCard = memo(function AgentCard({ tab, projectName, lines, fill, index
         </form>
       )}
       <div className="flex items-center justify-between border-t px-3 py-1.5 text-[11px]">
-        <span className="text-subtle-foreground">git</span>
+        <span className="min-w-0 truncate text-subtle-foreground">{runLine || 'git'}</span>
         <ProjectGit projectId={tab.projectId} />
       </div>
     </div>
@@ -141,7 +142,6 @@ const AgentCard = memo(function AgentCard({ tab, projectName, lines, fill, index
 
 function EmptyAgents({ names }: { names: Map<string, string> }) {
   const { data: tasks } = useAllTasks()
-  const { openTab } = useTabs()
   const rows = useMemo(() => {
     const counts = new Map<string, number>()
     for (const t of tasks || []) if (t.status === 'todo') counts.set(t.projectId, (counts.get(t.projectId) || 0) + 1)
@@ -158,7 +158,7 @@ function EmptyAgents({ names }: { names: Map<string, string> }) {
             <li key={id} className="flex items-center gap-3 px-3 py-2">
               <span className="min-w-0 flex-1 truncate text-xs">{names.get(id)}</span>
               <span className="text-[11px] tabular-nums text-subtle-foreground">{count} to do</span>
-              <button onClick={() => openTab(id)} className="h-6 rounded border px-2 text-[11px] text-muted-foreground transition-colors hover:bg-accent hover:text-foreground">Open</button>
+              <button onClick={() => openWorkOnTasks(id)} className="inline-flex h-6 items-center gap-1 rounded border px-2 text-[11px] text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"><Play className="h-3 w-3" />Work on tasks</button>
             </li>
           ))}
         </ul>
@@ -173,6 +173,7 @@ export function AgentsPage() {
   const { data: projects } = useProjects()
   const { data } = usePreviews(tabs.length > 0)
   const names = useMemo(() => new Map((projects || []).map(p => [p.id, p.name])), [projects])
+  const runs = useWorkRuns()
 
   const groups = useMemo(() => GROUPS.map(g => ({
     ...g,
@@ -192,7 +193,13 @@ export function AgentsPage() {
           <span className="text-xs text-muted-foreground">
             {tabs.length ? `${tabs.length} session${tabs.length === 1 ? '' : 's'} in ${new Set(tabs.map(t => t.projectId)).size} project(s)` : 'No terminal open'}
           </span>
-          {tabs.length > 0 && <span className="ml-auto text-[11px] text-subtle-foreground">Alt+A jumps to the next one waiting, from anywhere</span>}
+          <div className="ml-auto flex items-center gap-2">
+            {runs.map(r => <WorkQueueChip key={r.projectId} run={r} showProject projectName={names.get(r.projectId)} />)}
+            {tabs.length > 0 && <span className="hidden text-[11px] text-subtle-foreground min-[1100px]:inline">Alt+A jumps to the next one waiting</span>}
+            <button onClick={() => openWorkOnTasks()} className="inline-flex h-7 items-center gap-1 rounded-md border px-2 text-xs text-muted-foreground transition-colors hover:bg-accent hover:text-foreground">
+              <Play className="h-3.5 w-3.5" />Work on tasks
+            </button>
+          </div>
         </div>
         {tabs.length === 0 && <EmptyAgents names={names} />}
         {fill ? (
@@ -205,6 +212,7 @@ export function AgentsPage() {
                 fill
                 projectName={names.get(tab.projectId) || tab.projectId}
                 lines={data?.previews[tab.sessionId]?.lines}
+                runLine={sessionLineOf(runs, tab.sessionId)}
               />
             ))}
           </div>
@@ -221,6 +229,7 @@ export function AgentsPage() {
                   index={i}
                   projectName={names.get(tab.projectId) || tab.projectId}
                   lines={data?.previews[tab.sessionId]?.lines}
+                  runLine={sessionLineOf(runs, tab.sessionId)}
                 />
               ))}
             </div>

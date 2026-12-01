@@ -10,6 +10,7 @@ import {
   ScrollText,
   TextSearch,
   Sparkles,
+  Play,
   type LucideIcon,
 } from 'lucide-react'
 import { useProjects } from '@/hooks/useProjects'
@@ -183,11 +184,18 @@ export function GlobalSearch() {
     { id: 'dashboard', label: 'Go to Dashboard', icon: LayoutDashboard, run: () => navigate('/') },
     { id: 'tasks', label: 'All Tasks', icon: ClipboardList, run: () => navigate('/tasks') },
     { id: 'agents', label: 'Agents', icon: LayoutGrid, run: () => navigate('/agents') },
+    {
+      id: 'work',
+      label: activeProject ? `Work on tasks in ${activeProject.name}` : 'Work on tasks',
+      icon: Play,
+      // The palette unmounts on close: the dialog lives in WorkOnTasksHost.
+      run: () => window.dispatchEvent(new CustomEvent('shipyard:work-on-tasks', { detail: { projectId: activeProject?.id } })),
+    },
     { id: 'content', label: 'Search in file contents', icon: TextSearch, shortcut: 'Ctrl+Shift+F', run: () => openContentSearch() },
     { id: 'settings', label: 'Open Settings', icon: Settings, run: () => navigate('/settings') },
     { id: 'logs', label: 'Open Logs', icon: ScrollText, run: () => navigate('/logs') },
     { id: 'help', label: 'Open Help', icon: HelpCircle, run: () => navigate('/help') },
-  ], [navigate])
+  ], [navigate, activeProject])
 
   // Commands answer to their name too ("set" finds Settings).
   const filteredCommands = useMemo(() => {

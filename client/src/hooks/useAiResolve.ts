@@ -13,7 +13,14 @@ import type { Task } from '@/hooks/useTasks'
  */
 export function useAiResolve() {
   const queryClient = useQueryClient()
-  return useCallback(async (task: Task, options?: { feedback?: string; agent?: string }) => {
+  return useCallback(async (task: Task, options?: {
+    feedback?: string
+    agent?: string
+    /** The work queue starts many: no toast per task. */
+    quiet?: boolean
+    /** Called with the new session's id, or null when the session could not be made. */
+    onResult?: (sessionId: string | null) => void
+  }) => {
     try {
       const { prompt } = await api.getAiResolvePrompt(task.projectId, task.id, options?.feedback)
       const agent = options?.agent || task.agent
@@ -25,9 +32,10 @@ export function useAiResolve() {
           taskNumber: task.number,
           prompt,
           ...(agent ? { agent } : {}),
+          ...(options?.onResult ? { onResult: options.onResult } : {}),
         },
       }))
-      toast.success('AI resolution started')
+      if (!options?.quiet) toast.success('AI resolution started')
       // The server moves the task to In Progress when the session opens;
       // give it a moment, then show it without waiting for the next poll.
       window.setTimeout(() => {
@@ -36,6 +44,7 @@ export function useAiResolve() {
       }, 1500)
     } catch (err: any) {
       toast.error(err.message || 'Failed to start AI resolution')
+      options?.onResult?.(null)
     }
   }, [queryClient])
 }

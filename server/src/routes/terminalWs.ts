@@ -235,14 +235,16 @@ export async function terminalWsRoutes(app: FastifyInstance) {
   );
 
   // REST: Create a new terminal session
-  app.post<{ Body: { projectId: string; type?: string; cols?: number; rows?: number; taskId?: string; prompt?: string; agent?: string; resume?: string; resumeTitle?: string } }>(
+  app.post<{ Body: { projectId: string; type?: string; cols?: number; rows?: number; taskId?: string; prompt?: string; agent?: string; resume?: string; resumeTitle?: string; label?: string } }>(
     '/api/terminal/sessions',
     async (request, reply) => {
       if (!isAvailable()) {
         return reply.status(503).send({ error: 'Integrated terminal not available (node-pty not installed)' });
       }
 
-      const { projectId, type = 'shell', cols = 80, rows = 24, taskId, prompt, agent, resume, resumeTitle } = request.body;
+      const { projectId, type = 'shell', cols = 80, rows = 24, taskId, prompt, agent, resume, resumeTitle, label } = request.body;
+      // Opened only by the inbox, which builds the read-only launch itself.
+      if (type === 'investigate') return reply.status(400).send({ error: 'Unsupported session type' });
       const projects = await getProjects();
       const project = projects.find(p => p.id === projectId);
       if (!project) return reply.status(404).send({ error: 'Project not found' });
@@ -272,6 +274,7 @@ export async function terminalWsRoutes(app: FastifyInstance) {
       const sessionId = await createSession(
         projectId, project.path, type, cols, rows, project.name, taskId, prompt, agent, cwd, taskLabel,
         resume ? { id: resume, title: resumeTitle } : undefined,
+        label ? { label: String(label).slice(0, 60) } : undefined,
       );
       if (!sessionId) {
         log.error('terminal', 'Failed to create terminal session', `type=${type}`, projectId);

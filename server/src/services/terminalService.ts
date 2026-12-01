@@ -95,7 +95,10 @@ const sessions = new Map<string, TerminalSession>();
 export type SessionEvent =
   | { type: 'state'; sessionId: string; state: TerminalState | null }
   | { type: 'label'; sessionId: string; summary: string | null }
-  | { type: 'exit'; sessionId: string; code: number };
+  | { type: 'exit'; sessionId: string; code: number }
+  // A session the server opened on its own (a client question): the window
+  // adds its tab, since nothing in the UI asked for it.
+  | { type: 'opened'; session: Omit<TerminalSession, 'pty'> };
 
 const sessionListeners = new Set<(event: SessionEvent) => void>();
 
@@ -114,6 +117,33 @@ function emitSessionEvent(event: SessionEvent): void {
 // command line. 'claude' is here too, but only when a session explicitly names
 // an agent — the bare Claude tab keeps its own launch.
 const AGENT_SESSION_TYPES = new Set(['claude', 'claude-yolo', 'ai-resolve', 'ai-manage']);
+
+/** Session types that run a coding agent, for the global cap on live agents. */
+export function isAgentSession(session: { type: string }): boolean {
+  return AGENT_SESSION_TYPES.has(session.type) || session.type === 'investigate' || session.type === 'claude';
+}
+
+/**
+ * Claude Code limited to reading: no edit tools, and the only commands that
+ * run unasked are read-only git/ls plus one POST to the answer endpoint of its
+ * own question. Anything else makes Claude stop and ask, which shows in the grid.
+ */
+function investigateArgs(allowedAnswerPrefix: string): string {
+  const allowed = [
+    'Read', 'Grep', 'Glob',
+    'Bash(git log:*)', 'Bash(git show:*)', 'Bash(git diff:*)', 'Bash(git blame:*)', 'Bash(git status:*)', 'Bash(ls:*)',
+    `Bash(${allowedAnswerPrefix}:*)`,
+  ].join(',');
+  return `--allowedTools ${quote(allowed)} --disallowedTools ${quote('Edit,Write,MultiEdit,NotebookEdit')}`;
+}
+
+/** Tell every window about a session the server opened by itself. */
+export function announceSession(id: string): void {
+  const session = sessions.get(id);
+  if (!session) return;
+  const { pty, ...rest } = session;
+  emitSessionEvent({ type: 'opened', session: rest });
+}
 
 export function isAvailable(): boolean {
   return nodePty !== null;
@@ -164,6 +194,8 @@ export async function createSession(
   task?: { title?: string; number?: number },
   /** Claude Code conversation to pick up (`claude --resume <id>`), and its title */
   resume?: { id: string; title?: string },
+  /** Fixed tab name and, for 'investigate', the curl prefix Claude may run unasked. */
+  extra?: { label?: string; answerPrefix?: string },
 ): Promise<string | null> {
   if (!nodePty) return null;
 
@@ -206,6 +238,18 @@ export async function createSession(
     env['CLAUDECODE'] = '';
     initialCommand = ['claude', resumeArgs, await hookArgs(id)].filter(Boolean).join(' ');
     runsClaude = true;
+  } else if (type === 'investigate') {
+    // Read-only by flags, which only Claude Code has: this type never uses
+    // the default agent. The rest of the restriction is in the prompt.
+    agent = resolveAgent(DEFAULT_AGENT_ID);
+    runsClaude = true;
+    env['CLAUDECODE'] = '';
+    const launch = await buildAgentLaunch(
+      { ...agent, args: investigateArgs(extra?.answerPrefix || 'curl -s -X POST http://localhost') },
+      { cwd: workdir, prompt, extraArgs: await hookArgs(id) },
+    );
+    initialCommand = launch.command;
+    injectPrompt = launch.injectsPrompt;
   } else if (AGENT_SESSION_TYPES.has(type)) {
     agent = resolveAgent(agentId);
     runsClaude = agent.id === DEFAULT_AGENT_ID;
@@ -221,7 +265,7 @@ export async function createSession(
   const shortName = projectName && projectName.length > maxLen
     ? projectName.slice(0, maxLen - 3) + '...'
     : projectName || projectId;
-  const typeLabels: Record<string, string> = { claude: 'Claude', 'claude-yolo': 'Claude', dev: 'Dev', shell: 'Shell', 'ai-resolve': 'AI', 'ai-manage': 'AI Tasks' };
+  const typeLabels: Record<string, string> = { claude: 'Claude', 'claude-yolo': 'Claude', dev: 'Dev', shell: 'Shell', 'ai-resolve': 'AI', 'ai-manage': 'AI Tasks', investigate: 'Question' };
   // Name the agent in the tab whenever it isn't the default one — with several
   // CLIs in play, "AI" alone no longer says which is running.
   const typeLabel = agent && agent.id !== DEFAULT_AGENT_ID
@@ -255,6 +299,7 @@ export async function createSession(
     createdAt: new Date().toISOString(),
     projectName: projectName || projectId,
     typeLabel,
+    ...(extra?.label ? { customTitle: extra.label } : {}),
     ...(taskId ? { taskId } : {}),
     ...(task?.title ? { taskTitle: task.title } : {}),
     ...(task?.number ? { taskNumber: task.number } : {}),

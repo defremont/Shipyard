@@ -134,6 +134,9 @@ export function InboxSettingsCard() {
               Last sync {ago(data!.lastSyncAt)} · {data!.imported} demand{data!.imported === 1 ? '' : 's'} delivered
               {data!.portalApplied ? ` · Portal do cliente: ${data!.portalApplied} ${data!.portalApplied === 1 ? 'ação aplicada' : 'ações aplicadas'}` : ''}
             </p>
+            {data!.investigated ? (
+              <p className="text-[11px] text-muted-foreground">Questions investigated: {data!.investigated}</p>
+            ) : null}
             {data!.lastError && <p className="text-[11px] text-destructive">{data!.lastError}</p>}
           </div>
         )}

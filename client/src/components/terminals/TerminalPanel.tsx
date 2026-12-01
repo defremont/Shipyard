@@ -72,6 +72,20 @@ function labelFieldsOf(session: any): Partial<GlobalTab> {
   }
 }
 
+function tabOfServerSession(s: TerminalSessionInfo): GlobalTab {
+  return {
+    sessionId: s.id,
+    projectId: s.projectId,
+    title: s.title,
+    type: s.type,
+    exited: false,
+    hasNotification: false,
+    state: s.state,
+    taskId: s.taskId,
+    ...labelFieldsOf(s),
+  }
+}
+
 /**
  * One status per tab, shown by one icon. A question stays lit until it is
  * answered — the tab being open does not make the CLI any less blocked — while
@@ -527,6 +541,8 @@ export function TerminalPanel() {
     const byId = new Map(sessions.map(s => [s.id, s]))
     setTabs(prev => {
       let changed = false
+      // Client questions the server opened while no window was listening.
+      const missing = sessions.filter(s => s.type === 'investigate' && !prev.some(t => t.sessionId === s.id))
       const next = prev.map(tab => {
         const session = byId.get(tab.sessionId)
         if (!session) return tab
@@ -538,9 +554,15 @@ export function TerminalPanel() {
         if (stated !== tab) changed = true
         return stated
       })
+      if (missing.length) return [...next, ...missing.map(tabOfServerSession)]
       return changed ? next : prev
     })
   }, [applyState])
+
+  /** A session the server opened by itself (a client question) lands as a tab. */
+  const handleSessionOpened = useCallback((session: TerminalSessionInfo) => {
+    setTabs(prev => (prev.some(t => t.sessionId === session.id) ? prev : [...prev, tabOfServerSession(session)]))
+  }, [])
 
   // On mount: validate persisted tabs against server sessions (recovery from refresh)
   const initializedRef = useRef(false)
@@ -649,9 +671,10 @@ export function TerminalPanel() {
   }, [panelHeight])
 
   // Create a new terminal tab for a given project (or active project)
-  const handleNewTab = useCallback(async (type = 'shell', forProjectId?: string, taskId?: string, prompt?: string, taskNumber?: number, agent?: string, resume?: { id: string; title?: string }) => {
+  const handleNewTab = useCallback(async (type = 'shell', forProjectId?: string, taskId?: string, prompt?: string, taskNumber?: number, agent?: string, resume?: { id: string; title?: string }, onResult?: (sessionId: string | null) => void, label?: string) => {
     if (!status?.available) {
       toast.error('Integrated terminal not available')
+      onResult?.(null)
       return
     }
 
@@ -661,6 +684,7 @@ export function TerminalPanel() {
 
     if (!targetProject) {
       toast.error('No project selected')
+      onResult?.(null)
       return
     }
 
@@ -672,6 +696,7 @@ export function TerminalPanel() {
         ...(prompt ? { prompt } : {}),
         ...(agent ? { agent } : {}),
         ...(resume ? { resume } : {}),
+        ...(label ? { label } : {}),
       })
       const tab: GlobalTab = {
         sessionId: session.id,
@@ -708,8 +733,10 @@ export function TerminalPanel() {
       if (taskId && prompt) {
         aiSessions.register({ taskId, sessionId: session.id, projectId: targetProject })
       }
+      onResult?.(session.id)
     } catch (err: any) {
       toast.error(err.message || 'Failed to create terminal')
+      onResult?.(null)
     }
   }, [status, createSession, aiSessions])
 
@@ -988,10 +1015,11 @@ export function TerminalPanel() {
         case 'state': handleTabState(event.sessionId, event.state ?? null); break
         case 'label': handleTabLabel(event.sessionId, event.summary ?? null); break
         case 'exit': handleTabExitRef.current(event.sessionId, event.code); break
+        case 'opened': if (event.session) handleSessionOpened(event.session); break
       }
     }
     return () => source.close()
-  }, [terminalAvailable, applySnapshot, handleTabState, handleTabLabel])
+  }, [terminalAvailable, applySnapshot, handleTabState, handleTabLabel, handleSessionOpened])
 
   // Tell the user when a session starts waiting for them or finishes — by
   // sound, desktop notification and taskbar, as set in Settings. What counts
@@ -1142,8 +1170,8 @@ export function TerminalPanel() {
 
   // Listen for shipyard:open-terminal events (from TerminalLauncher) for ANY project
   useEffect(() => {
-    const handler = (e: CustomEvent<{ projectId: string; type: string; taskId?: string; taskNumber?: number; prompt?: string; agent?: string; resume?: { id: string; title?: string } }>) => {
-      handleNewTab(e.detail.type, e.detail.projectId, e.detail.taskId, e.detail.prompt, e.detail.taskNumber, e.detail.agent, e.detail.resume)
+    const handler = (e: CustomEvent<{ projectId: string; type: string; taskId?: string; taskNumber?: number; prompt?: string; agent?: string; resume?: { id: string; title?: string }; onResult?: (sessionId: string | null) => void; label?: string }>) => {
+      handleNewTab(e.detail.type, e.detail.projectId, e.detail.taskId, e.detail.prompt, e.detail.taskNumber, e.detail.agent, e.detail.resume, e.detail.onResult, e.detail.label)
     }
     window.addEventListener('shipyard:open-terminal' as any, handler as any)
     return () => window.removeEventListener('shipyard:open-terminal' as any, handler as any)

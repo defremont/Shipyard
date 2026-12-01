@@ -147,7 +147,7 @@ interface Project {
     nenhum dos dois remove o projeto inteiro)
 **Logs**: GET /api/logs|logs/stats, DELETE /api/logs
 **Busca**: GET /api/search/files|content (`q`, `projectId?` restringe, `prefer?` = projeto aberto, ranqueia primeiro; content aceita `caseSensitive`, `wholeWord`, `regex`, `includeIgnored` e devolve `truncated`, `timedOut`, `elapsedMs`; regex invalida = 400)
-**WhatsApp inbox**: GET/PUT/DELETE /api/inbox (`{ url, token }`; o PUT ja testa com um sync), POST /api/inbox/sync, GET /api/inbox/deliveries (`?since=`), GET /api/inbox/review (`?summary=1` = so a contagem), PATCH /api/inbox/review/:id, POST /api/inbox/review/:id/approve|discard
+**WhatsApp inbox**: GET/PUT/DELETE /api/inbox (`{ url, token }`; o PUT ja testa com um sync), POST /api/inbox/sync, POST /api/inbox/questions/:demandId/answer (resposta do agente a uma duvida do cliente), GET /api/inbox/deliveries (`?since=`), GET /api/inbox/review (`?summary=1` = so a contagem), PATCH /api/inbox/review/:id, POST /api/inbox/review/:id/approve|discard
 **Shipyard Cloud**: GET /api/cloud/status, POST /api/cloud/signup|login|logout|sync
 **Agentes**: GET /api/agents (builtins + customizados + `available` por PATH), PUT /api/agents (`{ agents?, defaultAgent? }`)
 **Worktrees**: GET /api/worktrees (config + lista), PUT /api/worktrees (`{ enabled?, basePath? }`),
@@ -1390,6 +1390,54 @@ globais sao mantidas) — usuarios reconectam cada milestone manualmente.
   e 90 dias de concluidas
 - Token cifrado com `.claude-key`, nunca volta ao client. Card em
   Settings > AI & Integrations (`InboxSettingsCard`)
+
+### Work on tasks (fila de tarefas com agentes)
+- Botao "Work on tasks" na TaskRail ("Work"), no cabecalho do quadro, no da
+  grade de agentes e na paleta (`shipyard:work-on-tasks`, `detail.projectId?`).
+  O dialogo (`WorkOnTasksDialog`, host no Layout) escolhe projetos, agentes em
+  paralelo (1 a 4, padrao 2), "Organize first" e o agente (o padrao de
+  `/api/agents`; se os args tiverem flag sem confirmacao — `--dangerously-skip-permissions`,
+  `--full-auto`, `--yolo`... — uma linha de aviso diz isso: o builtin Claude ja e YOLO)
+- A fila vive **no cliente** (`hooks/useWorkQueue.ts`, store + `localStorage`
+  `shipyard:work-queue`; o motor `useWorkQueueEngine` roda no Layout). Fechar o
+  Shipyard pausa a fila; as sessoes seguem no server
+- Organizar = sessao `ai-manage` com aba "Organize" (`label` no POST de sessoes
+  vira `customTitle`) que reordena o To Do por MCP; "agrupar" so deixa
+  tarefas relacionadas vizinhas, sem campo novo. Termina quando a sessao chega a
+  `finished`; so entao a fila e montada
+- Limites: so tarefas `todo` com descricao (sem descricao pula e lista), 10 por
+  execucao, 6 agentes **trabalhando** no total (`countActiveAgents`: `busy`,
+  `question`, ou tarefa de agente sem estado; sessao `finished`/`idle` nao conta).
+  Sessao em `question` ocupa a vaga e nunca e respondida sozinha. Worktree
+  por tarefa desligado, projeto sem git ou com `subRepos` → N travado em 1.
+  Mudanca nao commitada: aviso e "Start anyway" libera o Start
+- Estados do chip (`WorkQueueChip`, toolbar do Workspace e cabecalho da grade):
+  organizing, starting, running, waiting, review, paused, stopped, error.
+  Menu: Open grid, Pause/Resume, Stop. Parar **nunca fecha terminal**. O cartao
+  da grade mostra `#123 · 2 of 7` no lugar do rotulo "git"
+
+### Duvidas do cliente (portal → sessao somente leitura)
+- O sync manda `accepts: [..., 'investigate']`; a resposta pode trazer
+  `investigations` (`id`, `demandId`, `projectId`, `question`, `notes`,
+  `clientName`). **Duvida nao vira tarefa**: nada vai ao quadro, Trello ou
+  ClickUp. `inboxService` guarda em `inbox-config.json` (`investigations`, por
+  id: idempotente) e abre **uma** sessao `investigate` por duvida, aba
+  "Question #n", no maximo 2 ao mesmo tempo e dentro do teto de 6 agentes
+  (fila `queued` e `pumpInvestigations` a cada sync, tick e saida de sessao)
+- A sessao roda Claude Code **sem YOLO**, com `--allowedTools` (Read, Grep, Glob,
+  git log/show/diff/blame/status, ls e um unico curl: o POST de resposta dela) e
+  `--disallowedTools Edit,Write,MultiEdit,NotebookEdit`. Qualquer outro comando
+  pede permissao e aparece na grade como pergunta. Limite: so o Claude tem
+  essas flags, entao o tipo nao usa o agente padrao; o resto da restricao ("nao
+  rodar comando que altere estado") e do prompt. `POST /api/terminal/sessions`
+  recusa `type: 'investigate'`
+- O agente responde com `POST /api/inbox/questions/:demandId/answer`
+  (`{ text, evidence? }`), que repassa a `{inbox}/api/shipyard/questions/:demandId/answer`
+  com o Bearer. So responde duvida que o Shipyard guarda. Se falhar, o prompt
+  manda imprimir o texto no terminal
+- A aba chega ao cliente pelo evento SSE `opened` de `/api/terminal/events`
+  (e pelo snapshot, para quem estava desconectado). Settings > card do inbox
+  mostra "Questions investigated: N" so com N > 0
 
 ### Contexto privado da tarefa (`task.context`)
 - O quadro do Trello/ClickUp e lido pelo cliente, e `prompt` vai inteiro para o
