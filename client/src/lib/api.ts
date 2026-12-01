@@ -180,6 +180,7 @@ export interface InboxStatus {
   lastError: string | null
   lastCreated: number
   imported: number
+  portalApplied?: number
 }
 
 /** A demand waiting for review in the WhatsApp inbox (GET /inbox/review). */

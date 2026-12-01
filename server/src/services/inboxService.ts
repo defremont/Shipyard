@@ -44,6 +44,8 @@ interface InboxConfig {
   contextSplitAt?: string;
   /** Set once the tasks made before media became attachments got theirs. */
   attachmentsBackfilledAt?: string;
+  /** Client actions from the portal already applied (actionId → what they made), the guard against a lost ack. */
+  portalApplied?: Record<string, { taskId?: string; number?: number }>;
 }
 
 const EMPTY: InboxConfig = { url: '', token: '', imported: {} };
@@ -96,7 +98,7 @@ async function load(): Promise<InboxConfig> {
         // Encrypted with a different key — ask for it again.
       }
     }
-    cached = { ...EMPTY, ...data, token, imported: data.imported || {} };
+    cached = { ...EMPTY, ...data, token, imported: data.imported || {}, portalApplied: data.portalApplied || {} };
   } catch {
     cached = { ...EMPTY };
   }
@@ -107,6 +109,7 @@ function mutate(fn: (config: InboxConfig) => void): Promise<void> {
   const run = writeChain.then(async () => {
     const next: InboxConfig = { ...(await load()) };
     next.imported = { ...next.imported };
+    next.portalApplied = { ...next.portalApplied };
     fn(next);
     cached = next;
     const payload = JSON.stringify(
@@ -132,6 +135,7 @@ export async function getStatus() {
     lastError: c.lastError ?? null,
     lastCreated: c.lastCreated ?? 0,
     imported: Object.keys(c.imported).length,
+    portalApplied: Object.keys(c.portalApplied || {}).length,
     live: liveConnected,
   };
 }
@@ -255,8 +259,8 @@ const EFFORTS = [1, 2, 3, 5, 8] as const;
 // inbox reports.
 
 const CATALOG_TTL_MS = 5 * 60_000;
-const CATALOG_TASKS_PER_PROJECT = 120;
-const RECENT_DONE_MS = 30 * 86_400_000;
+const CATALOG_TASKS_PER_PROJECT = 300;
+const RECENT_DONE_MS = 90 * 86_400_000;
 
 interface CatalogPayload {
   hash: string;
@@ -265,11 +269,32 @@ interface CatalogPayload {
     name: string;
     techStack: string[];
     notes: string;
-    tasks: { id: string; number?: number; title: string; status: string }[];
+    milestones: { id: string; name: string; status: 'active' | 'completed' }[];
+    tasks: {
+      id: string;
+      number?: number;
+      title: string;
+      status: string;
+      milestoneId?: string;
+      summary: string;
+      updatedAt: string;
+    }[];
   }[];
 }
 
 let catalogMemo: { at: number; value: CatalogPayload } | null = null;
+
+/** The task's description as plain text for the portal: no markdown, 280 chars. Never the prompt or context. */
+function summarize(description: string | undefined): string {
+  const text = (description || '')
+    .replace(/```[\s\S]*?```/g, ' ')
+    .replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1')
+    .replace(/^\s{0,3}(?:#{1,6}|>|[-*+]|\d+\.)\s+/gm, '')
+    .replace(/[*_`~]+/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  return text.length > 280 ? `${text.slice(0, 279).trimEnd()}…` : text;
+}
 
 async function buildCatalog(projects: Awaited<ReturnType<typeof getProjects>>): Promise<CatalogPayload> {
   if (catalogMemo && Date.now() - catalogMemo.at < CATALOG_TTL_MS) return catalogMemo.value;
@@ -280,12 +305,24 @@ async function buildCatalog(projects: Awaited<ReturnType<typeof getProjects>>): 
       .filter(t => t.status !== 'done' || (t.doneAt && Date.now() - new Date(t.doneAt).getTime() < RECENT_DONE_MS))
       .sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || ''))
       .slice(0, CATALOG_TASKS_PER_PROJECT)
-      .map(t => ({ id: t.id, number: t.number, title: t.title, status: t.status }));
+      .map(t => ({
+        id: t.id,
+        number: t.number,
+        title: t.title,
+        status: t.status,
+        ...(t.milestoneId && t.milestoneId !== 'default' ? { milestoneId: t.milestoneId } : {}),
+        summary: summarize(t.description),
+        updatedAt: t.updatedAt,
+      }));
+    const milestones = (await taskStore.getMilestones(p.id).catch(() => []))
+      .filter(m => m.id !== 'default')
+      .map(m => ({ id: m.id, name: m.name, status: m.status === 'closed' ? ('completed' as const) : ('active' as const) }));
     out.push({
       id: p.id,
       name: p.name,
       techStack: p.techStack || [],
       notes: (p.notes || '').slice(0, 600),
+      milestones,
       tasks: relevant,
     });
   }
@@ -369,6 +406,80 @@ async function deliver(d: InboxDemand, knownProjects: Set<string>): Promise<{ ta
     ...(effort ? { effort, effortSource: 'manual' as const, effortConfidence: 'low' as const } : {}),
   });
   return { taskId: task.id, taskNumber: task.number, taskTitle: task.title };
+}
+
+// ── Client portal ─────────────────────────────────────────────────────────
+//
+// The inbox hosts a portal where the client comments on, creates, edits and
+// moves tasks. Those actions arrive in the sync answer and are applied here.
+// Each carries an id; `portalApplied` (saved before the ack) makes a replay a
+// no-op. One failing action never stops the batch.
+
+interface PortalAction {
+  id: string;
+  kind: 'comment' | 'create' | 'update' | 'move';
+  projectId: string;
+  taskId?: string;
+  payload?: Record<string, any>;
+  author?: string;
+  createdAt?: string;
+}
+
+interface PortalResult {
+  actionId: string;
+  ok: boolean;
+  error?: string;
+  taskId?: string;
+  taskNumber?: number;
+}
+
+const PORTAL_STATUSES = ['backlog', 'todo', 'in_progress', 'done'];
+
+async function applyPortalAction(a: PortalAction, known: Set<string>): Promise<{ taskId?: string; taskNumber?: number }> {
+  if (!known.has(a.projectId)) throw new Error(`project "${a.projectId}" is not in this Shipyard`);
+  const payload = a.payload || {};
+  const author = String(a.author || 'client').slice(0, 80);
+
+  if (a.kind === 'create') {
+    const title = String(payload.title || '').trim();
+    if (!title) throw new Error('title is required');
+    const task = await taskStore.createTask(a.projectId, {
+      title: title.slice(0, 300),
+      description: String(payload.description || ''),
+      context: `Created by client ${author} through the portal.`,
+      priority: 'medium',
+      status: 'backlog',
+      needsReview: true,
+      ...(payload.milestoneId && payload.milestoneId !== 'default' ? { milestoneId: String(payload.milestoneId) } : {}),
+    });
+    return { taskId: task.id, taskNumber: task.number };
+  }
+
+  const task = a.taskId ? await taskStore.getTask(a.projectId, a.taskId) : undefined;
+  if (!task || task.projectId !== a.projectId) throw new Error('task not found in this project');
+
+  if (a.kind === 'comment') {
+    const text = String(payload.text || '').trim();
+    if (!text) throw new Error('text is required');
+    const now = new Date().toISOString();
+    await taskStore.updateTask(a.projectId, task.id, {
+      context: taskStore.appendPromptSection(task.context, `— Client comment (${author}) ${now.replace('T', ' ').slice(0, 16)}`, text),
+      needsReview: true,
+      followUpAt: now,
+    });
+  } else if (a.kind === 'update') {
+    const patch: { title?: string; description?: string } = {};
+    if (typeof payload.title === 'string' && payload.title.trim()) patch.title = payload.title.trim().slice(0, 300);
+    if (typeof payload.description === 'string') patch.description = payload.description;
+    if (!Object.keys(patch).length) throw new Error('nothing to update');
+    await taskStore.updateTask(a.projectId, task.id, { ...patch, needsReview: true });
+  } else if (a.kind === 'move') {
+    if (!PORTAL_STATUSES.includes(payload.status)) throw new Error(`invalid status "${payload.status}"`);
+    await taskStore.updateTask(a.projectId, task.id, { status: payload.status, needsReview: true });
+  } else {
+    throw new Error(`unknown action "${(a as any).kind}"`);
+  }
+  return { taskId: task.id, taskNumber: task.number };
 }
 
 // ── Private context ───────────────────────────────────────────────────────
@@ -498,11 +609,11 @@ async function runSync(): Promise<{ created: number }> {
       }
     }
 
-    const { demands, catalogHash } = await call<{ demands: InboxDemand[]; catalogHash?: string | null }>(c, '/api/shipyard/sync', {
+    const { demands, catalogHash, portalActions } = await call<{ demands: InboxDemand[]; catalogHash?: string | null; portalActions?: PortalAction[] }>(c, '/api/shipyard/sync', {
       projects: payloadProjects,
       tasks: statusChanges,
       // Tells the inbox to send the private part apart from the prompt.
-      accepts: ['context'],
+      accepts: ['context', 'portal'],
     });
 
     // The inbox reports the catalog it holds; send ours only when it differs.
@@ -549,9 +660,30 @@ async function runSync(): Promise<{ created: number }> {
       }
     }
 
+    const portalResults: PortalResult[] = [];
+    const newlyApplied: Record<string, { taskId?: string; number?: number }> = {};
+    for (const a of portalActions || []) {
+      const done = c.portalApplied?.[a.id];
+      if (done) {
+        portalResults.push({ actionId: a.id, ok: true, taskId: done.taskId, taskNumber: done.number });
+        continue;
+      }
+      try {
+        const { taskId, taskNumber } = await applyPortalAction(a, known);
+        newlyApplied[a.id] = { taskId, number: taskNumber };
+        portalResults.push({ actionId: a.id, ok: true, taskId, taskNumber });
+        touched.add(a.projectId);
+      } catch (err: any) {
+        portalResults.push({ actionId: a.id, ok: false, error: err.message });
+        log.warn('server', `Portal action ${a.kind} not applied`, err.message);
+      }
+    }
+    const appliedCount = Object.keys(newlyApplied).length;
+
     // Record locally before the ack: a lost ack must not mean a second task.
     await mutate(next => {
       Object.assign(next.imported, newlyImported);
+      Object.assign(next.portalApplied!, newlyApplied);
       for (const change of statusChanges) {
         if (next.imported[change.demandId]) next.imported[change.demandId].reported = change.status;
       }
@@ -560,7 +692,17 @@ async function runSync(): Promise<{ created: number }> {
       if (created) next.lastCreated = created;
     });
     for (const projectId of touched) triggerAutoSync(projectId);
-    if (results.length) await call(c, '/api/shipyard/ack', { results });
+    if (results.length || portalResults.length) {
+      await call(c, '/api/shipyard/ack', { results, ...(portalResults.length ? { portalResults } : {}) });
+    }
+    if (appliedCount) {
+      // The portal reads the catalog: send the new state now, not in 5 minutes.
+      catalogMemo = null;
+      const fresh = await buildCatalog(projects);
+      await call(c, '/api/shipyard/catalog', fresh).catch(err =>
+        log.warn('server', 'WhatsApp inbox catalog not sent', err.message),
+      );
+    }
     if (!c.attachmentsBackfilledAt) {
       await backfillAttachments(await load()).catch(err => log.warn('server', 'WhatsApp attachments not backfilled', err.message));
     }

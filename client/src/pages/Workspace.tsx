@@ -176,7 +176,12 @@ export function Workspace() {
         <div className="flex shrink-0 items-center">
           <div className="flex h-7 items-center rounded-md border bg-muted/30 p-0.5">
             <button
-              onClick={() => window.dispatchEvent(new CustomEvent('shipyard:show-terminal'))}
+              // Agents is the full-size view: it also leaves the split layout,
+              // where the panel is already open and showing it changes nothing.
+              onClick={() => {
+                layoutStore.setMode('focus')
+                window.dispatchEvent(new CustomEvent('shipyard:show-terminal'))
+              }}
               className={cn(
                 'flex h-6 items-center gap-1.5 rounded px-2.5 text-[11px] font-medium transition-colors',
                 terminalFull

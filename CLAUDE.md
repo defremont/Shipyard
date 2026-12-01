@@ -259,7 +259,8 @@ nome do cliente repetido 3 vezes). O que ja esta implementado:
   Control. Projeto multi-repo sem git na raiz mostra `N repos`
 - Vistas do centro: **Agents** (terminal cheio + TaskRail), **Board** (kanban)
   e **Editor** (com a arvore de arquivos — `ExplorerView` — como coluna
-  esquerda propria). "Agents" emite `shipyard:show-terminal`; sem sessao no
+  esquerda propria). "Agents" volta o layout para focus (sai do split) e emite
+  `shipyard:show-terminal`; sem sessao no
   projeto o painel mostra o estado vazio com "Open Claude YOLO"
 - **Grade de agentes** (`/agents`, `pages/AgentsPage.tsx`, botao de grade na
   barra do topo com a contagem de quem espera resposta): um cartao por sessao
@@ -1360,6 +1361,17 @@ globais sao mantidas) — usuarios reconectam cada milestone manualmente.
   `/api/shipyard/demands/:id` do inbox, que usam os mesmos handlers da area
   web. O PATCH so deixa passar os campos da revisao. Contagem a cada 60 s,
   lista a cada 30 s com a pagina aberta
+- **Portal do cliente** (v1.39): o sync manda `accepts: ['context', 'portal']` e a
+  resposta pode trazer `portalActions` (`comment`, `create`, `update`, `move`),
+  aplicadas por `applyPortalAction` com `needsReview: true`. Comentario vai para
+  o `context` (nunca o `prompt`, que segue ao Trello); criada nasce em `backlog`;
+  `move` so aceita backlog/todo/in_progress/done. Idempotencia por
+  `portalApplied` (actionId → tarefa) em `inbox-config.json`, gravado antes do
+  ack; o ack leva `portalResults`. Erro de uma acao nao derruba o lote. Depois de
+  aplicar, o catalogo e reenviado na hora. O catalogo ganhou `milestones`
+  (`active`/`completed`) e, por tarefa, `milestoneId`, `summary` (so
+  `description`, ate 280 chars, sem markdown) e `updatedAt`; teto de 300 tarefas
+  e 90 dias de concluidas
 - Token cifrado com `.claude-key`, nunca volta ao client. Card em
   Settings > AI & Integrations (`InboxSettingsCard`)
 
