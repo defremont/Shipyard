@@ -47,7 +47,7 @@ export function TaskOutcomeCard({ task, onEdit }: { task: Task; onEdit?: () => v
             <CircleCheck className="h-3.5 w-3.5" />
             What was done
             {outcome.legacy && (
-              <span className="ml-1 normal-case tracking-normal font-normal text-muted-foreground/70">
+              <span className="ml-1 normal-case tracking-normal font-normal text-subtle-foreground">
                 · from the task notes
               </span>
             )}

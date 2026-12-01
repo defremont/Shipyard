@@ -56,7 +56,7 @@ export function RailGitStatus({ project }: { project: Project }) {
         <button
           onClick={() => open(null)}
           title="Everything committed and pushed"
-          className="flex w-full items-center gap-1.5 text-muted-foreground/70 transition-colors hover:text-foreground"
+          className="flex w-full items-center gap-1.5 text-subtle-foreground transition-colors hover:text-foreground"
         >
           <Check className="h-3 w-3" />
           {multi ? `${data.repos.length} repos clean` : 'Committed and pushed'}
@@ -74,7 +74,7 @@ export function RailGitStatus({ project }: { project: Project }) {
                 title="Open in Source Control"
                 className="flex w-full items-center gap-1.5 rounded px-1 py-0.5 text-left transition-colors hover:bg-accent"
               >
-                <GitBranch className="h-3 w-3 shrink-0 text-muted-foreground/60" />
+                <GitBranch className="h-3 w-3 shrink-0 text-subtle-foreground" />
                 <span className="min-w-0 flex-1 truncate">{r.repo ?? project.name}</span>
                 <span className={cn('flex shrink-0 items-center gap-1.5 tabular-nums text-warning')}>
                   {r.uncommitted > 0 && (

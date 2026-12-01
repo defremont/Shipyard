@@ -4,7 +4,7 @@ import { cn } from '@/lib/utils'
 import type { ClaudeUsage, UsageSeverity, UsageWindow } from '@/lib/api'
 
 const RING_COLOR: Record<UsageSeverity, string> = {
-  normal: 'text-muted-foreground/70',
+  normal: 'text-subtle-foreground',
   warning: 'text-warning',
   critical: 'text-destructive',
 }

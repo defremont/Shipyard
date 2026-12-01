@@ -28,7 +28,7 @@ export function AgentSelect({ value, onChange, className, disabled }: AgentSelec
             <span className="flex items-center gap-2">
               {agent.name}
               {agent.available === false && (
-                <span className="text-[10px] text-muted-foreground/70">not installed</span>
+                <span className="text-[10px] text-subtle-foreground">not installed</span>
               )}
             </span>
           </SelectItem>

@@ -70,9 +70,9 @@ export function PaletteShell({ onClose, onKeyDown, wide, label, children }: {
 }) {
   return (
     <div className="fixed inset-0 z-50" onKeyDown={onKeyDown} role="dialog" aria-modal="true" aria-label={label}>
-      <div className="anim-fade fixed inset-0 bg-black/60" onClick={onClose} />
+      <div className="anim-fade fixed inset-0 bg-overlay/70" onClick={onClose} />
       <div className={cn('fixed left-1/2 top-[10%] w-full -translate-x-1/2 px-4', wide ? 'max-w-3xl' : 'max-w-2xl')}>
-        <div className="anim-rise flex max-h-[78vh] flex-col overflow-hidden rounded-lg border bg-popover text-popover-foreground shadow-2xl">
+        <div className="anim-rise flex max-h-[78vh] flex-col overflow-hidden rounded-lg border bg-popover text-popover-foreground shadow-modal">
           {children}
         </div>
       </div>
@@ -99,7 +99,7 @@ export function PaletteInput({ inputRef, value, onChange, placeholder, busy, chi
         value={value}
         onChange={e => onChange(e.target.value)}
         placeholder={placeholder}
-        className="h-12 min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground/60"
+        className="h-12 min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-subtle-foreground"
         autoComplete="off"
         spellCheck={false}
         autoFocus
@@ -129,7 +129,7 @@ export function OptionToggle({ active, onClick, title, shortcut, children }: {
         'flex h-7 min-w-7 shrink-0 items-center justify-center rounded border px-1 text-xs transition-colors',
         active
           ? 'border-primary/40 bg-accent text-foreground'
-          : 'border-transparent text-muted-foreground/70 hover:bg-accent/50 hover:text-foreground',
+          : 'border-transparent text-subtle-foreground hover:bg-accent/50 hover:text-foreground',
       )}
     >
       {children}
@@ -150,7 +150,7 @@ export function SectionHeader({ label, count }: { label: string; count?: number 
   return (
     <div className="flex items-center gap-1.5 px-3 pb-1 pt-2.5 text-[11px] font-medium text-muted-foreground">
       {label}
-      {count !== undefined && <span className="tabular-nums text-muted-foreground/60">{count}</span>}
+      {count !== undefined && <span className="tabular-nums text-subtle-foreground">{count}</span>}
     </div>
   )
 }

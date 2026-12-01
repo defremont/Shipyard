@@ -53,6 +53,20 @@ export default {
           DEFAULT: 'hsl(var(--popover))',
           foreground: 'hsl(var(--popover-foreground))',
         },
+        subtle: { foreground: 'hsl(var(--subtle-foreground))' },
+        terminal: 'hsl(var(--terminal))',
+        overlay: 'hsl(var(--overlay))',
+      },
+      // text-success uses the readable variant; bg-/border-success keep the exact green
+      textColor: {
+        success: {
+          DEFAULT: 'hsl(var(--success-text))',
+          foreground: 'hsl(var(--success-foreground))',
+        },
+      },
+      boxShadow: {
+        pop: 'var(--shadow-pop)',
+        modal: 'var(--shadow-modal)',
       },
       fontFamily: {
         sans: ["'Inter Variable'", 'system-ui', '-apple-system', "'Segoe UI'", 'sans-serif'],

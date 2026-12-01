@@ -158,7 +158,7 @@ export function Dashboard() {
             <div className="flex items-center gap-3">
               <h1 className="text-sm font-semibold">Dashboard</h1>
               {projects && projects.length > 0 && (
-                <span className="text-[11px] text-muted-foreground/40">{projects.length} projects</span>
+                <span className="text-[11px] text-subtle-foreground">{projects.length} projects</span>
               )}
             </div>
             {tasks && tasks.length > 0 && (
@@ -223,11 +223,9 @@ export function Dashboard() {
           {hasNoProjects ? (
           <div className="flex items-center justify-center min-h-[50vh]">
             <div className="flex flex-col items-center gap-6 max-w-md text-center">
-              <div className="p-4 rounded-full bg-muted">
-                <Rocket className="h-10 w-10 text-muted-foreground" />
-              </div>
+              <Rocket className="h-5 w-5 text-subtle-foreground" />
               <div>
-                <h2 className="text-xl font-semibold mb-2">No projects yet</h2>
+                <h2 className="text-base font-semibold mb-1.5">No projects yet</h2>
                 <p className="text-sm text-muted-foreground">
                   Add your project folders to start tracking tasks, git status, and more.
                 </p>

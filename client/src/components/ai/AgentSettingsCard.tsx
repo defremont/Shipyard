@@ -104,15 +104,15 @@ export function AgentSettingsCard() {
               <Badge
                 key={a.id}
                 variant="outline"
-                className={cn('text-[10px] gap-1.5 font-normal', a.available === false && 'text-muted-foreground/60')}
+                className={cn('text-[10px] gap-1.5 font-normal', a.available === false && 'text-subtle-foreground')}
               >
                 {a.available !== false && <Check className="h-2.5 w-2.5 text-success" />}
                 {a.name}
-                <span className="font-mono text-muted-foreground/60">{a.command}</span>
+                <span className="font-mono text-subtle-foreground">{a.command}</span>
               </Badge>
             ))}
           </div>
-          <p className="text-[11px] text-muted-foreground/70">
+          <p className="text-[11px] text-subtle-foreground">
             Greyed out means the binary was not found on PATH.
           </p>
         </div>
@@ -120,7 +120,7 @@ export function AgentSettingsCard() {
         <div className="space-y-2">
           <p className="text-xs font-medium text-muted-foreground">Your agents</p>
           {custom.length === 0 && (
-            <p className="text-xs text-muted-foreground/70">None yet.</p>
+            <p className="text-xs text-subtle-foreground">None yet.</p>
           )}
           {custom.map((agent, i) => (
             <div key={i} className="grid grid-cols-1 sm:grid-cols-[1fr_1fr_2fr_auto] gap-2 items-center">
@@ -162,7 +162,7 @@ export function AgentSettingsCard() {
               Save
             </Button>
           </div>
-          <div className="text-[11px] text-muted-foreground/70 space-y-0.5 pt-1">
+          <div className="text-[11px] text-subtle-foreground space-y-0.5 pt-1">
             <p>Placeholders in the arguments:</p>
             <p><span className="font-mono">{'{cwd}'}</span> — the project folder.</p>
             <p><span className="font-mono">{'{taskFile}'}</span> — a file holding the full task prompt.</p>

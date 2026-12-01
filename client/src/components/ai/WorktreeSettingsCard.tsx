@@ -79,7 +79,7 @@ export function WorktreeSettingsCard() {
             </div>
             <div className={cn('w-9 h-5 rounded-full transition-colors relative shrink-0', enabled ? 'bg-primary' : 'bg-muted')}>
               <div className={cn(
-                'absolute top-0.5 h-4 w-4 rounded-full bg-white transition-transform',
+                'absolute top-0.5 h-4 w-4 rounded-full bg-background transition-transform',
                 enabled ? 'translate-x-4' : 'translate-x-0.5'
               )} />
             </div>
@@ -108,14 +108,14 @@ export function WorktreeSettingsCard() {
               )}
             </div>
             {!data?.custom && (
-              <p className="text-[11px] text-muted-foreground/70">Default: {data?.defaultBasePath}</p>
+              <p className="text-[11px] text-subtle-foreground">Default: {data?.defaultBasePath}</p>
             )}
           </div>
 
           <div className="space-y-2">
             <div className="flex items-center justify-between">
               <p className="text-xs font-medium text-muted-foreground">
-                Active worktrees {worktrees.length > 0 && <span className="text-muted-foreground/60">({worktrees.length})</span>}
+                Active worktrees {worktrees.length > 0 && <span className="text-subtle-foreground">({worktrees.length})</span>}
               </p>
               <Button
                 variant="outline"
@@ -130,7 +130,7 @@ export function WorktreeSettingsCard() {
             </div>
 
             {worktrees.length === 0 ? (
-              <p className="text-xs text-muted-foreground/70">None yet.</p>
+              <p className="text-xs text-subtle-foreground">None yet.</p>
             ) : (
               <div className="border rounded-lg divide-y max-h-56 overflow-y-auto scrollbar-dark">
                 {worktrees.map(w => (
@@ -140,8 +140,8 @@ export function WorktreeSettingsCard() {
                         <span className="text-xs font-medium truncate">
                           {w.taskNumber ? `#${w.taskNumber} ` : ''}{w.taskTitle}
                         </span>
-                        {w.stale && <Badge variant="secondary" className="text-[9px] px-1 py-0">stale</Badge>}
-                        {w.missing && <Badge variant="outline" className="text-[9px] px-1 py-0 text-muted-foreground">missing</Badge>}
+                        {w.stale && <Badge variant="secondary" className="text-[10px] px-1 py-0">stale</Badge>}
+                        {w.missing && <Badge variant="outline" className="text-[10px] px-1 py-0 text-muted-foreground">missing</Badge>}
                       </div>
                       <p className="text-[10px] text-muted-foreground truncate font-mono">{w.branch || w.path}</p>
                     </div>
@@ -151,7 +151,7 @@ export function WorktreeSettingsCard() {
               </div>
             )}
 
-            <p className="text-[11px] text-muted-foreground/70">
+            <p className="text-[11px] text-subtle-foreground">
               Worktrees of tasks finished more than {data?.ttlDays ?? 7} days ago are removed on their own
               {stale > 0 ? ` (${stale} waiting)` : ''}, unless they still hold uncommitted work.
               "Clean worktrees" removes every finished task's worktree now, committed or not — unfinished tasks keep theirs.

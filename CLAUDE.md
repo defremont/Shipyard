@@ -167,16 +167,32 @@ interface Project {
 - Tokens de cor em `client/src/index.css` (CSS vars) mapeados no tailwind config.
   Alem dos padroes shadcn: `--success`, `--warning`, `--sidebar`.
   **A paleta e neutra de proposito** (decisao de 2026-10-02: poucas cores, sem
-  cara de "design de IA"): cinzas frios, `--primary` e claro sobre escuro
-  (botao principal branco-acinzentado, nao azul), `--success` e um neutro claro
-  (nao verde), `--warning` e o unico tom quente (ambar apagado — "precisa de
-  voce" e in progress) e `--destructive` fica para erro e delete. Nao
-  reintroduzir matiz de marca nem verde/azul saturados
-- Movimento: classes `anim-rise`/`anim-slide`/`anim-grow`/`anim-fade` em
-  `index.css` (0,16–0,24s, sem bounce nem glow; respeitam
-  `prefers-reduced-motion`). Usar essas, nao inventar keyframes por componente
+  cara de "design de IA"), agora em **neutros quentes, tinta e osso** (guia de
+  marca de 2026-11-29; fundo #0E0E10, texto #D6D3CD, nada de matiz azulado):
+  `--primary` e claro sobre escuro (botao principal osso apagado, nao azul),
+  `--warning` e o unico tom quente (ambar apagado — "precisa de voce" e in
+  progress) e `--destructive` fica para erro e delete. **`--success` e o verde da
+  marca (#1D8A5A), so para concluido, entregue ou verificado** — decisao de
+  2026-11-29 que revoga a regra antiga "success nao e verde". `text-success`
+  usa `--success-text` (variante legivel, mapeada em `textColor` no tailwind
+  config); `bg-`/`border-success` usam o verde exato. Estado, decoracao ou acao
+  nao e verde: use `text-muted-foreground`/`bg-muted-foreground`. Nao
+  reintroduzir matiz de marca nem azul/roxo saturados
+- Terceiro nivel de texto: `text-subtle-foreground` (`--subtle-foreground`,
+  4,5:1 sobre o card). **Proibido** `text-muted-foreground/40..70` — ficava
+  abaixo de AA. Sombras: so `shadow-pop` (menus, popovers, cartao arrastado) e
+  `shadow-modal` (dialogos, gaveta, paleta); cartao nao tem sombra, quem separa
+  e a borda. Veu de dialogo: `bg-overlay/70`; fundo do terminal: `bg-terminal`
+- Movimento: classes `anim-rise`/`anim-slide`/`anim-grow`/`anim-fade`/`anim-land`
+  em `index.css`, mais `anim-pop` e `anim-overlay` (superficies Radix: entram e
+  saem com fade; o projeto **nao** usa `tailwindcss-animate`, entao
+  `animate-in`/`zoom-in-*` nao geram CSS), `anim-breathe` (unico laco: quem
+  trabalha), `anim-sweep` (traco no cartao de agente) e `anim-stagger` (cascata
+  com `--i`, teto 240 ms). Duracoes/curvas em `--dur-1..3`, `--ease-out/in`.
+  So `opacity`/`transform`/`scale`; sem bounce, glow nem `animate-ping/pulse`;
+  respeitam `prefers-reduced-motion`. Usar essas, nao inventar keyframes por componente
 - Semantica de cor: inbox/todo = `primary` · in_progress = `warning` ·
-  done = `success` · urgent/erro/delete = `destructive`. **NUNCA** usar classes
+  done = `success` (verde) · urgent/erro/delete = `destructive`. **NUNCA** usar classes
   literais de paleta (`text-purple-500`, `bg-yellow-500`...) para semantica de
   status/prioridade — use os tokens. Excecoes: cores de marca de terceiros
   (Trello/ClickUp em SyncMenu) e cores por tipo de arquivo (FileIcon)

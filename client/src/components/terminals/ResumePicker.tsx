@@ -72,8 +72,8 @@ export function ResumePicker({ projectId }: { projectId: string }) {
               <div className="flex items-baseline gap-2">
                 <span className="min-w-0 flex-1 truncate text-[12.5px] font-medium">{c.title || 'Untitled conversation'}</span>
                 {c.open && <span className="shrink-0 text-[10px] text-warning">open at close</span>}
-                {c.yolo && <span className="shrink-0 text-[10px] text-muted-foreground/60">YOLO</span>}
-                <span className="shrink-0 text-[10px] tabular-nums text-muted-foreground/60">{shortAgo(Date.parse(c.updatedAt), now)}</span>
+                {c.yolo && <span className="shrink-0 text-[10px] text-subtle-foreground">YOLO</span>}
+                <span className="shrink-0 text-[10px] tabular-nums text-subtle-foreground">{shortAgo(Date.parse(c.updatedAt), now)}</span>
               </div>
               {c.lastPrompt && (
                 <div className={cn('mt-0.5 line-clamp-2 text-[11px] leading-snug text-muted-foreground')}>

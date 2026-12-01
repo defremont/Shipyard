@@ -207,7 +207,7 @@ export function FolderBrowser(props: FolderBrowserProps) {
                     </button>
                     <button
                       onClick={() => loadDir(dir.path)}
-                      className="shrink-0 text-muted-foreground/50 hover:text-muted-foreground"
+                      className="shrink-0 text-subtle-foreground hover:text-muted-foreground"
                       title="Open folder"
                     >
                       <ChevronRight className="h-3.5 w-3.5" />

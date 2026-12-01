@@ -137,7 +137,7 @@ function TreeNode({ entry, projectId, depth, expanded, onToggle, onPreview, onCo
             <FileIcon name={entry.name} extension={entry.extension} type={entry.type} isOpen={isOpen} className="h-3.5 w-3.5 shrink-0" />
             <span className="truncate" title={entry.name}>{entry.name}</span>
             {entry.type === 'file' && entry.size !== undefined && entry.size > 100_000 && (
-              <span className="text-[9px] text-muted-foreground/50 shrink-0">
+              <span className="text-[10px] text-subtle-foreground shrink-0">
                 {entry.size > 1_048_576 ? `${(entry.size / 1_048_576).toFixed(1)}M` : `${Math.round(entry.size / 1024)}K`}
               </span>
             )}
@@ -235,7 +235,7 @@ function TreeNode({ entry, projectId, depth, expanded, onToggle, onPreview, onCo
             </button>
             <div className="h-px bg-border my-1" />
             <button
-              className="w-full flex items-center gap-2 px-2 py-1.5 text-xs rounded hover:bg-red-500/10 text-red-400 transition-colors"
+              className="w-full flex items-center gap-2 px-2 py-1.5 text-xs rounded hover:bg-destructive/10 text-destructive transition-colors"
               onClick={() => { setContextOpen(false); onContextAction(entry, 'delete') }}
             >
               <Trash2 className="h-3.5 w-3.5" /> Delete
@@ -285,7 +285,7 @@ function TreeNode({ entry, projectId, depth, expanded, onToggle, onPreview, onCo
             ))
           )}
           {!isLoading && data?.entries.length === 0 && !(creating && creating.parentPath === entry.path) && (
-            <div className="text-[10px] text-muted-foreground/40 py-0.5" style={{ paddingLeft: `${(depth + 1) * 12 + 8}px` }}>
+            <div className="text-[10px] text-subtle-foreground py-0.5" style={{ paddingLeft: `${(depth + 1) * 12 + 8}px` }}>
               empty
             </div>
           )}
@@ -571,7 +571,7 @@ export function FileExplorer({ projectId, projectPath: _projectPath, onOpenInEdi
             <AlertDialogCancel>Cancel</AlertDialogCancel>
             <AlertDialogAction
               onClick={confirmDelete}
-              className="bg-red-600 hover:bg-red-700 text-white"
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
             >
               Delete
             </AlertDialogAction>

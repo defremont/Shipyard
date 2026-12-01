@@ -4,6 +4,8 @@ import { ArrowUp, Check, CornerDownLeft, GitCommit, SquareTerminal } from 'lucid
 import { toast } from 'sonner'
 import { api } from '@/lib/api'
 import { useProjects } from '@/hooks/useProjects'
+import { useAllTasks } from '@/hooks/useTasks'
+import { useTabs } from '@/hooks/useTabs'
 import { useTerminalTabs, type SessionStatus, type TerminalTabInfo } from '@/hooks/useTerminalTabs'
 import { SessionStatusIcon } from '@/components/terminals/SessionStatusIcon'
 import { cn } from '@/lib/utils'
@@ -21,6 +23,16 @@ const GROUPS: { key: string; label: string; statuses: SessionStatus[] }[] = [
   { key: 'busy', label: 'Working', statuses: ['busy'] },
   { key: 'rest', label: 'Idle and shells', statuses: ['idle', 'none', 'exited'] },
 ]
+
+// 1 to 4 sessions fill the screen in one grid with no group headers; 5 or more
+// go back to the grouped, fixed-height cards. The card grows up to the text the
+// server sent (a few lines today), capped at 720px.
+const FILL_GRID: Record<number, string> = {
+  1: 'grid-cols-1 max-w-[960px] mx-auto w-full',
+  2: 'grid-cols-1 min-[900px]:grid-cols-2',
+  3: 'grid-cols-1 min-[900px]:grid-cols-2 min-[1280px]:grid-cols-3',
+  4: 'grid-cols-1 min-[900px]:grid-cols-2 min-[1800px]:grid-cols-4',
+}
 
 function usePreviews(enabled: boolean) {
   return useQuery({
@@ -43,7 +55,7 @@ function ProjectGit({ projectId }: { projectId: string }) {
   const uncommitted = data.repos.reduce((n, r) => n + r.uncommitted, 0)
   const ahead = data.repos.reduce((n, r) => n + r.ahead, 0)
   if (!uncommitted && !ahead) {
-    return <span className="inline-flex items-center gap-1 text-muted-foreground/60"><Check className="h-3 w-3" />pushed</span>
+    return <span className="inline-flex items-center gap-1 text-subtle-foreground"><Check className="h-3 w-3" />pushed</span>
   }
   return (
     <span className="inline-flex items-center gap-2 tabular-nums text-warning">
@@ -53,7 +65,7 @@ function ProjectGit({ projectId }: { projectId: string }) {
   )
 }
 
-const AgentCard = memo(function AgentCard({ tab, projectName, lines }: { tab: TerminalTabInfo; projectName: string; lines?: string[] }) {
+const AgentCard = memo(function AgentCard({ tab, projectName, lines, fill, index }: { tab: TerminalTabInfo; projectName: string; lines?: string[]; fill?: boolean; index: number }) {
   const [answer, setAnswer] = useState('')
   const waiting = tab.status === 'question'
 
@@ -75,26 +87,32 @@ const AgentCard = memo(function AgentCard({ tab, projectName, lines }: { tab: Te
 
   return (
     <div
+      style={{ ['--i' as string]: Math.min(index, 8) }}
       className={cn(
-        'anim-rise flex min-w-0 flex-col rounded-lg border bg-card transition-colors hover:border-muted-foreground/30',
+        'anim-rise flex h-full min-h-[200px] min-w-0 flex-col rounded-lg border bg-card transition-colors duration-200 hover:border-muted-foreground/30',
         waiting && 'border-warning/50',
       )}
     >
-      <button onClick={open} className="flex min-w-0 items-center gap-2 border-b px-3 py-2 text-left" title="Open this terminal">
+      <button onClick={open} className="relative flex min-w-0 items-center gap-2 border-b px-3 py-2 text-left" title="Open this terminal">
+        {tab.status === 'busy' && (
+          <span className="absolute inset-x-0 bottom-0 h-px overflow-hidden">
+            <span className="anim-sweep block h-px w-1/4 bg-muted-foreground/50" />
+          </span>
+        )}
         <SessionStatusIcon status={tab.status} />
         <span className="min-w-0 flex-1">
           <span className="block truncate text-[13px] font-medium">{tab.label || 'Terminal'}</span>
           <span className="block truncate text-[11px] text-muted-foreground">{projectName}</span>
         </span>
-        <SquareTerminal className="h-3.5 w-3.5 shrink-0 text-muted-foreground/60" />
+        <SquareTerminal className="h-3.5 w-3.5 shrink-0 text-subtle-foreground" />
       </button>
-      <button onClick={open} className="min-h-[92px] flex-1 overflow-hidden px-3 py-2 text-left">
+      <button onClick={open} className={cn('flex min-h-0 flex-1 flex-col justify-end overflow-hidden px-3 py-2 text-left', fill && 'max-h-[640px]')}>
         {lines?.length ? (
-          <pre className="whitespace-pre-wrap break-words font-mono text-[11px] leading-[1.45] text-muted-foreground">
+          <pre className={cn('whitespace-pre-wrap break-words font-mono leading-[1.45] text-muted-foreground', fill ? 'text-xs' : 'text-[11px]')}>
             {lines.join('\n')}
           </pre>
         ) : (
-          <span className="text-[11px] text-muted-foreground/50">Nothing printed yet</span>
+          <span className="text-[11px] text-subtle-foreground">Nothing printed yet</span>
         )}
       </button>
       {waiting && (
@@ -114,12 +132,41 @@ const AgentCard = memo(function AgentCard({ tab, projectName, lines }: { tab: Te
         </form>
       )}
       <div className="flex items-center justify-between border-t px-3 py-1.5 text-[11px]">
-        <span className="text-muted-foreground/70">git</span>
+        <span className="text-subtle-foreground">git</span>
         <ProjectGit projectId={tab.projectId} />
       </div>
     </div>
   )
 })
+
+function EmptyAgents({ names }: { names: Map<string, string> }) {
+  const { data: tasks } = useAllTasks()
+  const { openTab } = useTabs()
+  const rows = useMemo(() => {
+    const counts = new Map<string, number>()
+    for (const t of tasks || []) if (t.status === 'todo') counts.set(t.projectId, (counts.get(t.projectId) || 0) + 1)
+    return [...counts.entries()].filter(([id]) => names.has(id)).sort((a, b) => b[1] - a[1]).slice(0, 6)
+  }, [tasks, names])
+
+  return (
+    <div className="max-w-[640px]">
+      <h2 className="text-sm font-semibold">No agents running</h2>
+      <p className="mt-1 text-xs text-muted-foreground">Open Claude YOLO or a shell in any project and it shows up here.</p>
+      {rows.length > 0 && (
+        <ul className="anim-fade mt-4 divide-y rounded-lg border bg-card">
+          {rows.map(([id, count]) => (
+            <li key={id} className="flex items-center gap-3 px-3 py-2">
+              <span className="min-w-0 flex-1 truncate text-xs">{names.get(id)}</span>
+              <span className="text-[11px] tabular-nums text-subtle-foreground">{count} to do</span>
+              <button onClick={() => openTab(id)} className="h-6 rounded border px-2 text-[11px] text-muted-foreground transition-colors hover:bg-accent hover:text-foreground">Open</button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <p className="mt-4 text-[11px] text-subtle-foreground">Alt+A jumps to the next one waiting, from anywhere</p>
+    </div>
+  )
+}
 
 export function AgentsPage() {
   const tabs = useTerminalTabs()
@@ -134,29 +181,44 @@ export function AgentsPage() {
       .sort((a, b) => (names.get(a.projectId) || a.projectId).localeCompare(names.get(b.projectId) || b.projectId)),
   })).filter(g => g.tabs.length), [tabs, names])
 
+  const fill = tabs.length > 0 && tabs.length <= 4
+  const flat = useMemo(() => groups.flatMap(g => g.tabs), [groups])
+
   return (
     <div className="h-full overflow-y-auto">
-      <div className="mx-auto max-w-[1400px] px-6 py-5">
+      <div className="mx-auto w-full max-w-[1800px] px-6 py-5">
         <div className="mb-4 flex items-baseline gap-3">
           <h1 className="text-lg font-semibold">Agents</h1>
           <span className="text-xs text-muted-foreground">
             {tabs.length ? `${tabs.length} session${tabs.length === 1 ? '' : 's'} in ${new Set(tabs.map(t => t.projectId)).size} project(s)` : 'No terminal open'}
           </span>
-          <span className="ml-auto text-[11px] text-muted-foreground/60">Alt+A jumps to the next one waiting, from anywhere</span>
+          {tabs.length > 0 && <span className="ml-auto text-[11px] text-subtle-foreground">Alt+A jumps to the next one waiting, from anywhere</span>}
         </div>
-        {groups.length === 0 && (
-          <p className="text-sm text-muted-foreground">Open Claude YOLO or a shell in any project and it shows up here.</p>
-        )}
-        {groups.map(g => (
+        {tabs.length === 0 && <EmptyAgents names={names} />}
+        {fill ? (
+          <div className={cn('anim-stagger grid gap-3 [grid-auto-rows:minmax(200px,auto)]', FILL_GRID[tabs.length])}>
+            {flat.map((tab, i) => (
+              <AgentCard
+                key={tab.sessionId}
+                tab={tab}
+                index={i}
+                fill
+                projectName={names.get(tab.projectId) || tab.projectId}
+                lines={data?.previews[tab.sessionId]?.lines}
+              />
+            ))}
+          </div>
+        ) : groups.map(g => (
           <section key={g.key} className="mb-6">
             <h2 className="mb-2 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
-              {g.label} <span className="tabular-nums text-muted-foreground/50">{g.tabs.length}</span>
+              {g.label} <span className="tabular-nums text-subtle-foreground">{g.tabs.length}</span>
             </h2>
-            <div className="grid gap-3 [grid-template-columns:repeat(auto-fill,minmax(320px,1fr))]">
-              {g.tabs.map(tab => (
+            <div className="anim-stagger grid gap-3 [grid-auto-rows:240px] [grid-template-columns:repeat(auto-fit,minmax(320px,560px))]">
+              {g.tabs.map((tab, i) => (
                 <AgentCard
-                  key={tab.sessionId}
+                  key={tab.sessionId + tab.status}
                   tab={tab}
+                  index={i}
                   projectName={names.get(tab.projectId) || tab.projectId}
                   lines={data?.previews[tab.sessionId]?.lines}
                 />

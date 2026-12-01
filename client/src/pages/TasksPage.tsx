@@ -78,14 +78,14 @@ function BacklogSubHeader({ count, children }: { count: number; children: React.
       ref={setNodeRef}
       className={cn(
         'mt-1 border-t border-border/70 pt-1 transition-colors',
-        isOver && 'border-primary/50 bg-primary/5',
+        isOver && 'border-muted-foreground/50 bg-accent/40',
       )}
     >
-      <div className="flex items-center gap-1.5 px-0.5 pb-1 text-[10px] uppercase tracking-wider text-muted-foreground/70 font-medium">
+      <div className="flex items-center gap-1.5 px-0.5 pb-1 text-[10px] uppercase tracking-wider text-subtle-foreground font-medium">
         <span>Backlog</span>
-        <span className="text-muted-foreground/50">({count})</span>
+        <span className="text-subtle-foreground">({count})</span>
       </div>
-      <div className="space-y-1">
+      <div className="space-y-1.5">
         {children}
       </div>
     </div>
@@ -125,7 +125,7 @@ const priorities: { key: Priority; icon: React.ElementType; color: string; label
   { key: 'urgent', icon: AlertTriangle, color: 'text-destructive border-destructive/50 bg-destructive/10', label: 'Urgent' },
   { key: 'high', icon: ArrowUp, color: 'text-warning border-warning/50 bg-warning/10', label: 'High' },
   { key: 'medium', icon: Minus, color: 'text-muted-foreground border-muted-foreground/50 bg-muted', label: 'Medium' },
-  { key: 'low', icon: ArrowDown, color: 'text-muted-foreground/60 border-muted-foreground/40 bg-muted', label: 'Low' },
+  { key: 'low', icon: ArrowDown, color: 'text-subtle-foreground border-muted-foreground/40 bg-muted', label: 'Low' },
 ]
 
 function DroppableColumn({ col, children, count, taskIds, hiddenCount, onShowMore }: {
@@ -139,16 +139,16 @@ function DroppableColumn({ col, children, count, taskIds, hiddenCount, onShowMor
     <div
       ref={setNodeRef}
       className={cn(
-        'flex flex-col rounded-md border bg-muted/20 min-h-[160px] transition-colors',
-        isOver && 'border-primary/50 bg-primary/5'
+        'flex flex-col rounded-md border bg-muted/30 min-h-[160px] transition-colors',
+        isOver && 'border-muted-foreground/50 bg-accent/40'
       )}
     >
-      <div className="flex items-center gap-1.5 px-2 py-1.5 border-b">
+      <div className="flex items-center gap-1.5 px-2.5 py-2 border-b">
         <Icon className={cn('h-3.5 w-3.5', col.color)} />
         <h3 className="text-xs font-medium">{col.label}</h3>
-        <span className="text-xs text-muted-foreground/60 tabular-nums">{count}</span>
+        <span className="text-xs text-subtle-foreground tabular-nums">{count}</span>
       </div>
-      <div className="flex-1 p-1 space-y-1 overflow-y-auto">
+      <div className="flex-1 p-1.5 space-y-1.5 overflow-y-auto">
         <SortableContext items={taskIds} strategy={verticalListSortingStrategy}>
           {children}
         </SortableContext>
@@ -408,7 +408,7 @@ export function TasksPage() {
                   <ListFilter className="h-3.5 w-3.5" />
                   Filter
                   {priorityFilters.size > 0 && (
-                    <span className="flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[9px] font-semibold text-primary-foreground tabular-nums">
+                    <span className="flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-semibold text-primary-foreground tabular-nums">
                       {priorityFilters.size}
                     </span>
                   )}
@@ -454,7 +454,7 @@ export function TasksPage() {
               onDragStart={handleDragStart}
               onDragEnd={handleDragEnd}
             >
-              <div className="grid grid-cols-3 gap-3 h-full">
+              <div className="grid grid-cols-[repeat(3,minmax(220px,1fr))] gap-3 h-full">
                 {columns.map(col => {
                   const colTasks = grouped[col.key] || []
                   const limit = visibleCounts[col.key] || INITIAL_VISIBLE
@@ -507,7 +507,7 @@ export function TasksPage() {
                           ))
                         )
                       ) : (
-                        <div className="text-xs text-muted-foreground/50 py-6 text-center">
+                        <div className="text-xs text-subtle-foreground py-6 text-center">
                           No tasks
                         </div>
                       )}
@@ -518,7 +518,7 @@ export function TasksPage() {
 
               <DragOverlay dropAnimation={null}>
                 {activeTask && (
-                  <div className="opacity-90 rotate-2 max-w-sm">
+                  <div className="shadow-pop max-w-sm">
                     <TaskItem
                       task={activeTask}
                       projectName={projectMap.get(activeTask.projectId)?.name}

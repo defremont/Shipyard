@@ -12,14 +12,8 @@ import { ProjectContextMenu } from '@/components/projects/ProjectContextMenu'
 import { useQueryClient } from '@tanstack/react-query'
 import { prefetchProject } from '@/lib/prefetch'
 
-// Restrained, desaturated set — enough hues to tell projects apart without
-// turning the sidebar into a rainbow.
-const avatarColors = [
-  'bg-sky-500/15 text-sky-400', 'bg-teal-500/15 text-teal-400',
-  'bg-emerald-500/15 text-emerald-400', 'bg-amber-500/15 text-amber-400',
-  'bg-orange-500/15 text-orange-400', 'bg-rose-500/15 text-rose-400',
-  'bg-slate-500/20 text-slate-300', 'bg-cyan-500/15 text-cyan-400',
-]
+// One neutral chip for every project (brand guide: no rainbow of hues).
+const avatarColors = ['bg-muted text-muted-foreground']
 
 function projectColor(name: string) {
   let hash = 0
@@ -65,7 +59,7 @@ function ProjectItem({
         {isActive && <span className="w-1.5 h-1.5 rounded-full bg-warning" />}
         {!isActive && changes > 0 && <span className="w-1.5 h-1.5 rounded-full bg-muted-foreground/50" />}
         {taskCount !== undefined && taskCount > 0 && (
-          <span className="text-[10px] text-muted-foreground/60 tabular-nums min-w-[14px] text-right">
+          <span className="text-[10px] text-subtle-foreground tabular-nums min-w-[14px] text-right">
             {taskCount}
           </span>
         )}
@@ -109,12 +103,12 @@ function Section({
       <div className="flex items-center group">
         <button
           onClick={toggle}
-          className="flex items-center gap-1 flex-1 px-2 py-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground/70 hover:text-foreground transition-colors min-w-0"
+          className="flex items-center gap-1 flex-1 px-2 py-1 text-[11px] font-semibold uppercase tracking-wider text-subtle-foreground hover:text-foreground transition-colors min-w-0"
         >
           {isOpen ? <ChevronDown className="h-3 w-3 shrink-0" /> : <ChevronRight className="h-3 w-3 shrink-0" />}
           <span className="truncate">{title}</span>
           {count !== undefined && (
-            <span className="text-[10px] text-muted-foreground/40 ml-auto">{count}</span>
+            <span className="text-[10px] text-subtle-foreground ml-auto">{count}</span>
           )}
         </button>
         {actions && <div className="opacity-0 group-hover:opacity-100 transition-opacity pr-1">{actions}</div>}
@@ -188,7 +182,7 @@ export function ProjectsView() {
           <ClipboardList className="h-3.5 w-3.5" />
           All Tasks
           {totalActive > 0 && (
-            <span className="text-[10px] text-muted-foreground/50 ml-auto tabular-nums">{totalActive}</span>
+            <span className="text-[10px] text-subtle-foreground ml-auto tabular-nums">{totalActive}</span>
           )}
         </Link>
       </div>

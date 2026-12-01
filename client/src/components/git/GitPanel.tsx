@@ -167,7 +167,7 @@ function SingleRepoPanel({ projectId, subrepo, onOpenInEditor, onOpenDiffInEdito
           </Badge>
         )}
         {ahead === 0 && behind === 0 && status.tracking && (
-          <span className="text-[10px] text-muted-foreground/60">in sync</span>
+          <span className="text-[10px] text-subtle-foreground">in sync</span>
         )}
       </div>
 
@@ -175,14 +175,14 @@ function SingleRepoPanel({ projectId, subrepo, onOpenInEditor, onOpenDiffInEdito
       {mainCommitData?.commit && !mainCommitData.commit.isMerged && status?.current && status.current !== 'main' && status.current !== 'master' && (
         <div className="rounded border border-dashed border-muted-foreground/20 p-2 space-y-1">
           <div className="flex items-center gap-1.5">
-            <GitBranch className="h-3 w-3 text-muted-foreground/50" />
+            <GitBranch className="h-3 w-3 text-subtle-foreground" />
             <span className="text-[10px] font-medium text-muted-foreground">main</span>
           </div>
-          <p className="text-[10px] text-muted-foreground/70 truncate pl-[18px]">
+          <p className="text-[10px] text-subtle-foreground truncate pl-[18px]">
             <span className="font-mono">{mainCommitData.commit.hash.substring(0, 7)}</span>
             {' '}{mainCommitData.commit.message}
           </p>
-          <p className="text-[9px] text-muted-foreground/50 pl-[18px]">
+          <p className="text-[10px] text-subtle-foreground pl-[18px]">
             {(() => {
               try { return formatDistanceToNow(new Date(mainCommitData.commit.date), { addSuffix: true }) }
               catch { return '' }
@@ -196,7 +196,7 @@ function SingleRepoPanel({ projectId, subrepo, onOpenInEditor, onOpenDiffInEdito
         <div className="space-y-1.5">
           <div className="flex items-center justify-between">
             <button
-              className="flex items-center gap-1 text-xs font-medium text-success hover:text-success/80 transition-colors"
+              className="flex items-center gap-1 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors"
               onClick={() => setStagedOpen(!stagedOpen)}
             >
               {stagedOpen ? <ChevronDown className="h-3 w-3" /> : <ChevronRight className="h-3 w-3" />}
@@ -204,8 +204,8 @@ function SingleRepoPanel({ projectId, subrepo, onOpenInEditor, onOpenDiffInEdito
             </button>
             {confirmDiscard === 'staged' ? (
               <div className="flex items-center gap-1">
-                <span className="text-[10px] text-red-400">Discard all?</span>
-                <Button variant="ghost" size="sm" className="h-5 text-[9px] text-red-400 hover:text-red-300 px-1.5 gap-1"
+                <span className="text-[10px] text-destructive">Discard all?</span>
+                <Button variant="ghost" size="sm" className="h-5 text-[10px] text-destructive hover:text-destructive/80 px-1.5 gap-1"
                   disabled={discardAll.isPending}
                   onClick={() => discardAll.mutate({ projectId, section: 'staged', subrepo }, {
                     onSuccess: () => { setConfirmDiscard(null); toast.success('Staged changes discarded') },
@@ -213,7 +213,7 @@ function SingleRepoPanel({ projectId, subrepo, onOpenInEditor, onOpenDiffInEdito
                   })}>
                   {discardAll.isPending ? <Loader2 className="h-3 w-3 animate-spin" /> : 'Yes'}
                 </Button>
-                <Button variant="ghost" size="sm" className="h-5 text-[9px] px-1.5" onClick={() => setConfirmDiscard(null)}>
+                <Button variant="ghost" size="sm" className="h-5 text-[10px] px-1.5" onClick={() => setConfirmDiscard(null)}>
                   No
                 </Button>
               </div>
@@ -223,7 +223,7 @@ function SingleRepoPanel({ projectId, subrepo, onOpenInEditor, onOpenDiffInEdito
                   {unstageAll.isPending && <Loader2 className="h-3 w-3 animate-spin" />}
                   Unstage All
                 </Button>
-                <Button variant="ghost" size="icon" className="h-6 w-6 text-muted-foreground/50 hover:text-red-400"
+                <Button variant="ghost" size="icon" className="h-6 w-6 text-subtle-foreground hover:text-destructive/80"
                   title="Discard all staged changes" onClick={() => setConfirmDiscard('staged')}>
                   <Trash2 className="h-3 w-3" />
                 </Button>
@@ -257,8 +257,8 @@ function SingleRepoPanel({ projectId, subrepo, onOpenInEditor, onOpenDiffInEdito
             </button>
             {confirmDiscard === 'unstaged' ? (
               <div className="flex items-center gap-1">
-                <span className="text-[10px] text-red-400">Discard all?</span>
-                <Button variant="ghost" size="sm" className="h-5 text-[9px] text-red-400 hover:text-red-300 px-1.5 gap-1"
+                <span className="text-[10px] text-destructive">Discard all?</span>
+                <Button variant="ghost" size="sm" className="h-5 text-[10px] text-destructive hover:text-destructive/80 px-1.5 gap-1"
                   disabled={discardAll.isPending}
                   onClick={() => discardAll.mutate({ projectId, section: 'unstaged', subrepo }, {
                     onSuccess: () => { setConfirmDiscard(null); toast.success('Changes discarded') },
@@ -266,7 +266,7 @@ function SingleRepoPanel({ projectId, subrepo, onOpenInEditor, onOpenDiffInEdito
                   })}>
                   {discardAll.isPending ? <Loader2 className="h-3 w-3 animate-spin" /> : 'Yes'}
                 </Button>
-                <Button variant="ghost" size="sm" className="h-5 text-[9px] px-1.5" onClick={() => setConfirmDiscard(null)}>
+                <Button variant="ghost" size="sm" className="h-5 text-[10px] px-1.5" onClick={() => setConfirmDiscard(null)}>
                   No
                 </Button>
               </div>
@@ -276,7 +276,7 @@ function SingleRepoPanel({ projectId, subrepo, onOpenInEditor, onOpenDiffInEdito
                   {stageAll.isPending && <Loader2 className="h-3 w-3 animate-spin" />}
                   Stage All
                 </Button>
-                <Button variant="ghost" size="icon" className="h-6 w-6 text-muted-foreground/50 hover:text-red-400"
+                <Button variant="ghost" size="icon" className="h-6 w-6 text-subtle-foreground hover:text-destructive/80"
                   title="Discard all unstaged changes" onClick={() => setConfirmDiscard('unstaged')}>
                   <Trash2 className="h-3 w-3" />
                 </Button>
@@ -322,8 +322,8 @@ function SingleRepoPanel({ projectId, subrepo, onOpenInEditor, onOpenDiffInEdito
             <h3 className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Recent Commits</h3>
             {confirmUndo ? (
               <div className="flex items-center gap-1">
-                <span className="text-[10px] text-orange-400">Undo commit?</span>
-                <Button variant="ghost" size="sm" className="h-5 text-[9px] text-orange-400 hover:text-orange-300 px-1.5 gap-1"
+                <span className="text-[10px] text-warning">Undo commit?</span>
+                <Button variant="ghost" size="sm" className="h-5 text-[10px] text-warning hover:text-warning/80 px-1.5 gap-1"
                   disabled={undoCommit.isPending}
                   onClick={() => undoCommit.mutate({ projectId, subrepo }, {
                     onSuccess: () => { setConfirmUndo(false); toast.success('Commit undone — changes are back in staging') },
@@ -331,12 +331,12 @@ function SingleRepoPanel({ projectId, subrepo, onOpenInEditor, onOpenDiffInEdito
                   })}>
                   {undoCommit.isPending ? <Loader2 className="h-3 w-3 animate-spin" /> : 'Yes'}
                 </Button>
-                <Button variant="ghost" size="sm" className="h-5 text-[9px] px-1.5" onClick={() => setConfirmUndo(false)}>
+                <Button variant="ghost" size="sm" className="h-5 text-[10px] px-1.5" onClick={() => setConfirmUndo(false)}>
                   No
                 </Button>
               </div>
             ) : (
-              <Button variant="ghost" size="sm" className="h-6 text-[10px] gap-1 text-muted-foreground/60 hover:text-orange-400"
+              <Button variant="ghost" size="sm" className="h-6 text-[10px] gap-1 text-subtle-foreground hover:text-warning/80"
                 title="Undo last commit (keeps changes staged)" onClick={() => setConfirmUndo(true)}>
                 <Undo2 className="h-3 w-3" />
                 Undo
@@ -354,10 +354,10 @@ function SingleRepoPanel({ projectId, subrepo, onOpenInEditor, onOpenDiffInEdito
                 )}
                 onClick={() => setSelectedCommit({ hash: commit.hash, message: commit.message, author_name: commit.author_name, date: commit.date })}
               >
-                <GitCommit className={cn('h-3 w-3 mt-0.5 shrink-0', unpushed ? 'text-warning' : 'text-muted-foreground/50')} />
+                <GitCommit className={cn('h-3 w-3 mt-0.5 shrink-0', unpushed ? 'text-warning' : 'text-subtle-foreground')} />
                 <div className="flex-1 min-w-0">
                   <p className="text-[11px] leading-tight truncate">{commit.message}</p>
-                  <p className="text-[9px] text-muted-foreground/60">
+                  <p className="text-[10px] text-subtle-foreground">
                     {commit.author_name} &middot; {(() => {
                       try { return formatDistanceToNow(new Date(commit.date), { addSuffix: true }) }
                       catch { return '' }
@@ -368,7 +368,7 @@ function SingleRepoPanel({ projectId, subrepo, onOpenInEditor, onOpenDiffInEdito
                   {unpushed && (
                     <ArrowUp className="h-2.5 w-2.5 text-warning" />
                   )}
-                  <span className="text-[9px] font-mono text-muted-foreground/40">
+                  <span className="text-[10px] font-mono text-subtle-foreground">
                     {commit.hash.substring(0, 7)}
                   </span>
                 </div>
@@ -465,7 +465,7 @@ function RepoSelector({ projectId, repos, value, onChange }: {
         <button className="flex w-full items-center gap-1.5 rounded-md border px-2 py-1 text-[11px] font-medium transition-colors hover:bg-accent">
           <FolderGit2 className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
           <span className="min-w-0 flex-1 truncate text-left">{current?.label || 'Select repository'}</span>
-          <span className="shrink-0 text-[9px] text-muted-foreground/60">{repos.length}</span>
+          <span className="shrink-0 text-[10px] text-subtle-foreground">{repos.length}</span>
           <ChevronDown className="h-3 w-3 shrink-0 opacity-50" />
         </button>
       </PopoverTrigger>
@@ -477,7 +477,7 @@ function RepoSelector({ projectId, repos, value, onChange }: {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Filter repositories"
-            className="w-full bg-transparent py-0.5 text-xs outline-none placeholder:text-muted-foreground/60"
+            className="w-full bg-transparent py-0.5 text-xs outline-none placeholder:text-subtle-foreground"
             onKeyDown={(e) => {
               if (e.key === 'Enter' && filtered.length > 0) {
                 e.preventDefault()

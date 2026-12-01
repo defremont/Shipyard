@@ -104,11 +104,11 @@ const PREVIEW_ONLY_EXTENSIONS = new Set([
 ])
 
 const STATUS_COLOR: Record<string, string> = {
-  M: 'text-yellow-500',
-  A: 'text-green-500',
-  D: 'text-red-500',
-  R: 'text-blue-500',
-  '?': 'text-green-400',
+  M: 'text-warning',
+  A: 'text-success',
+  D: 'text-destructive',
+  R: 'text-foreground',
+  '?': 'text-success',
 }
 
 function statusLabel(s: string): string {
@@ -136,8 +136,8 @@ function FolderRow({
           ? <ChevronDown className="h-3 w-3 text-muted-foreground shrink-0" />
           : <ChevronRight className="h-3 w-3 text-muted-foreground shrink-0" />}
         {expanded
-          ? <FolderOpen className="h-3.5 w-3.5 text-blue-400/80 shrink-0" />
-          : <Folder className="h-3.5 w-3.5 text-blue-400/80 shrink-0" />}
+          ? <FolderOpen className="h-3.5 w-3.5 text-foreground shrink-0" />
+          : <Folder className="h-3.5 w-3.5 text-foreground shrink-0" />}
         <span className="truncate text-muted-foreground/90">{node.name}</span>
       </button>
       {expanded && <div>{children}</div>}
@@ -194,7 +194,7 @@ function FileRow({
       <div
         className={cn(
           'flex items-center gap-1 py-0.5 px-1 rounded group cursor-pointer transition-colors text-xs',
-          isActive ? 'bg-blue-500/15 text-blue-300' : 'hover:bg-accent/50'
+          isActive ? 'bg-accent text-foreground' : 'hover:bg-accent/50'
         )}
         style={{ paddingLeft: `${depth * 12 + 18}px` }}
         onClick={handleClick}
@@ -240,7 +240,7 @@ function FileRow({
             </Button>
           )}
           <Button
-            variant="ghost" size="icon" className="h-5 w-5 shrink-0 text-muted-foreground/50 hover:text-red-400"
+            variant="ghost" size="icon" className="h-5 w-5 shrink-0 text-subtle-foreground hover:text-destructive/80"
             title={node.status === '?' ? 'Delete file' : 'Discard changes'}
             onClick={(e) => {
               e.stopPropagation()

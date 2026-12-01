@@ -224,21 +224,21 @@ function DroppableColumn({ col, children, count, totalCount, taskIds, onCopy, pr
     <div
       ref={setNodeRef}
       className={cn(
-        'group/col flex flex-col rounded-md border bg-muted/20 min-h-[160px] transition-colors',
-        isOver && 'border-primary/50 bg-primary/5'
+        'group/col flex flex-col rounded-md border bg-muted/30 min-h-[160px] transition-colors',
+        isOver && 'border-muted-foreground/50 bg-accent/40'
       )}
     >
-      <div className="flex items-center gap-1.5 px-2 py-1.5 border-b">
+      <div className="sticky top-0 z-10 flex items-center gap-1.5 rounded-t-md border-b bg-card px-2.5 py-2">
         <Icon className={cn('h-3.5 w-3.5', col.color)} />
         <h3 className="text-xs font-medium">{col.label}</h3>
-        <span className="text-xs text-muted-foreground/60 tabular-nums">{count}</span>
+        <span className="text-xs text-subtle-foreground tabular-nums">{count}</span>
         {forecast}
         {/* Column actions stay hidden until the column is hovered — quieter chrome */}
         <div className="ml-auto flex items-center gap-1 opacity-0 group-hover/col:opacity-100 focus-within:opacity-100 transition-opacity">
           {onCopy && (totalCount ?? count) > 0 && (
             <Tooltip>
               <TooltipTrigger asChild>
-                <button onClick={onCopy} className="text-muted-foreground/50 hover:text-foreground transition-colors">
+                <button onClick={onCopy} className="text-subtle-foreground hover:text-foreground transition-colors">
                   <Copy className="h-3.5 w-3.5" />
                 </button>
               </TooltipTrigger>
@@ -255,7 +255,7 @@ function DroppableColumn({ col, children, count, totalCount, taskIds, onCopy, pr
               <TooltipTrigger asChild>
                 <button
                   onClick={() => onAddingChange?.(!isAdding)}
-                  className="text-muted-foreground/50 hover:text-foreground transition-colors"
+                  className="text-subtle-foreground hover:text-foreground transition-colors"
                 >
                   <Plus className="h-3.5 w-3.5" />
                 </button>
@@ -265,7 +265,7 @@ function DroppableColumn({ col, children, count, totalCount, taskIds, onCopy, pr
           )}
         </div>
       </div>
-      <div className="flex-1 p-1 space-y-1">
+      <div className="anim-stagger flex-1 p-1.5 space-y-1.5">
         {isAdding && projectId && (
           <InlineTaskInput
             projectId={projectId}
@@ -298,16 +298,16 @@ function BacklogSubHeader({ count, forecast, headerExtra, children }: { count: n
       ref={setNodeRef}
       className={cn(
         'mt-1 border-t border-border/70 pt-1 transition-colors',
-        isOver && 'border-primary/50 bg-primary/5',
+        isOver && 'border-muted-foreground/50 bg-accent/40',
       )}
     >
-      <div className="flex items-center gap-1.5 px-0.5 pb-1 text-[10px] uppercase tracking-wider text-muted-foreground/70 font-medium">
+      <div className="flex items-center gap-1.5 px-0.5 pb-1 text-[10px] uppercase tracking-wider text-subtle-foreground font-medium">
         <span>Backlog</span>
-        <span className="text-muted-foreground/50">({count})</span>
+        <span className="text-subtle-foreground">({count})</span>
         {forecast}
         {headerExtra && <div className="ml-auto">{headerExtra}</div>}
       </div>
-      <div className="space-y-1">
+      <div className="anim-stagger space-y-1.5">
         {children}
       </div>
     </div>
@@ -316,22 +316,24 @@ function BacklogSubHeader({ count, forecast, headerExtra, children }: { count: n
 
 // Memoized: useSortable rebuilds `listeners` on every render, so without this
 // each poll would re-render every card through the drag wrapper.
-const SortableTaskItem = memo(function SortableTaskItem({ task, projectName, projectPath, onEdit, onView, onAiResolve }: { task: Task; projectName?: string; projectPath?: string; onEdit: (task: Task) => void; onView: (task: Task) => void; onAiResolve?: (task: Task) => void }) {
+const SortableTaskItem = memo(function SortableTaskItem({ task, projectName, projectPath, onEdit, onView, onAiResolve, index = 0, landed }: { task: Task; projectName?: string; projectPath?: string; onEdit: (task: Task) => void; onView: (task: Task) => void; onAiResolve?: (task: Task) => void; index?: number; landed?: boolean }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: task.id,
     data: { task },
   })
 
+  // --i feeds the stagger delay of the column (capped at 240ms).
   const style = {
     transform: CSS.Transform.toString(transform),
     transition,
+    ['--i' as string]: Math.min(index, 8),
   }
 
   return (
     <div
       ref={setNodeRef}
       style={style}
-      className={cn(isDragging && 'opacity-30')}
+      className={cn(landed ? 'anim-land' : 'anim-rise', isDragging && 'opacity-30')}
       {...attributes}
     >
       <TaskItem
@@ -367,6 +369,23 @@ export function TaskBoard({ projectId, projectName, projectPath, milestoneId, on
     (localStorage.getItem(`shipyard:sort:${projectId}`) as SortOption) || 'updated'
   )
   const [addingInColumn, setAddingInColumn] = useState<string | null>(null)
+  // Cards that changed column (drop, agent started, check, "Move to") settle for 200ms.
+  // Compared against the previous status, so a poll that changes nothing never fires it.
+  const prevStatus = useRef<Map<string, Task['status']> | null>(null)
+  const landedTimer = useRef<number | undefined>(undefined)
+  const [landed, setLanded] = useState<Set<string>>(() => new Set())
+  useEffect(() => {
+    if (!tasks) return
+    const prev = prevStatus.current
+    prevStatus.current = new Map(tasks.map(t => [t.id, t.status]))
+    if (!prev) return
+    const moved = tasks.filter(t => prev.has(t.id) && prev.get(t.id) !== t.status).map(t => t.id)
+    if (!moved.length) return
+    setLanded(new Set(moved))
+    window.clearTimeout(landedTimer.current)
+    landedTimer.current = window.setTimeout(() => setLanded(new Set()), 220)
+  }, [tasks])
+  useEffect(() => () => window.clearTimeout(landedTimer.current), [])
   const [search, setSearch] = useState('')
   const [bulkImportOpen, setBulkImportOpen] = useState(false)
   const [reportOpen, setReportOpen] = useState(false)
@@ -621,15 +640,15 @@ export function TaskBoard({ projectId, projectName, projectPath, milestoneId, on
   }
 
   if (isLoading) {
-    return <div className="text-sm text-muted-foreground p-4">Loading tasks...</div>
+    return <div className="anim-fade text-xs text-subtle-foreground p-4">Loading tasks...</div>
   }
 
   return (
-    <div className="space-y-2">
+    <div className="anim-fade space-y-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-sm font-semibold flex items-center gap-1.5">
           Tasks
-          <span className="text-xs font-normal text-muted-foreground/60 tabular-nums">
+          <span className="text-xs font-normal text-subtle-foreground tabular-nums">
             {isFiltering ? `${filteredTasks.length}/${tasks?.length || 0}` : tasks?.length || 0}
           </span>
           {isSyncing && <Loader className="h-3 w-3 animate-spin text-muted-foreground" />}
@@ -697,7 +716,7 @@ export function TaskBoard({ projectId, projectName, projectPath, milestoneId, on
           onDragStart={handleDragStart}
           onDragEnd={handleDragEnd}
         >
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-[repeat(3,minmax(220px,1fr))] gap-3">
             {columns.map(col => {
               const isDoneCol = col.key === 'done'
               const isInboxCol = col.key === 'inbox'
@@ -746,7 +765,7 @@ export function TaskBoard({ projectId, projectName, projectPath, milestoneId, on
                           <TooltipTrigger asChild>
                             <button
                               onClick={handleMarkAllRead}
-                              className="text-muted-foreground/40 hover:text-success transition-colors"
+                              className="text-subtle-foreground hover:text-success transition-colors"
                             >
                               <CheckCheck className="h-3.5 w-3.5" />
                             </button>
@@ -769,10 +788,12 @@ export function TaskBoard({ projectId, projectName, projectPath, milestoneId, on
                         <>
                           {visibleTasks
                             .filter(t => t.status !== 'backlog')
-                            .map(task => (
+                            .map((task, index) => (
                               <SortableTaskItem
                                 key={task.id}
                                 task={task}
+                                index={index}
+                                landed={landed.has(task.id)}
                                 projectName={projectName}
                                 projectPath={projectPath}
                                 onEdit={handleEdit}
@@ -794,10 +815,12 @@ export function TaskBoard({ projectId, projectName, projectPath, milestoneId, on
                           >
                             {visibleTasks
                               .filter(t => t.status === 'backlog')
-                              .map(task => (
+                              .map((task, index) => (
                                 <SortableTaskItem
                                   key={task.id}
                                   task={task}
+                                  index={index}
+                                  landed={landed.has(task.id)}
                                   projectName={projectName}
                                   projectPath={projectPath}
                                   onEdit={handleEdit}
@@ -808,10 +831,12 @@ export function TaskBoard({ projectId, projectName, projectPath, milestoneId, on
                           </BacklogSubHeader>
                         </>
                       ) : (
-                        visibleTasks.map(task => (
+                        visibleTasks.map((task, index) => (
                           <SortableTaskItem
                             key={task.id}
                             task={task}
+                            index={index}
+                            landed={landed.has(task.id)}
                             projectName={projectName}
                             projectPath={projectPath}
                             onEdit={handleEdit}
@@ -823,16 +848,18 @@ export function TaskBoard({ projectId, projectName, projectPath, milestoneId, on
                       {isDoneCol && readDone.length > 0 && (
                         <button
                           onClick={() => setShowReadDone(!showReadDone)}
-                          className="w-full flex items-center justify-center gap-1.5 py-1.5 text-xs text-muted-foreground/50 hover:text-muted-foreground hover:bg-accent/30 rounded transition-colors"
+                          className="w-full flex items-center justify-center gap-1.5 py-1.5 text-xs text-subtle-foreground hover:text-muted-foreground hover:bg-accent/30 rounded transition-colors"
                         >
                           {showReadDone ? <EyeOff className="h-3 w-3" /> : <Eye className="h-3 w-3" />}
                           {showReadDone ? 'Hide' : 'Show'} {readDone.length} read
                         </button>
                       )}
-                      {isDoneCol && showReadDone && readDone.map(task => (
-                        <div key={task.id} className="opacity-70">
+                      {isDoneCol && showReadDone && readDone.map((task, index) => (
+                        <div key={task.id}>
                           <SortableTaskItem
                             task={task}
+                            index={index}
+                            landed={landed.has(task.id)}
                             projectName={projectName}
                             projectPath={projectPath}
                             onEdit={handleEdit}
@@ -847,20 +874,22 @@ export function TaskBoard({ projectId, projectName, projectPath, milestoneId, on
                       {isDoneCol && readDone.length > 0 ? (
                         <button
                           onClick={() => setShowReadDone(!showReadDone)}
-                          className="w-full flex items-center justify-center gap-1.5 py-6 text-xs text-muted-foreground/50 hover:text-muted-foreground hover:bg-accent/30 rounded transition-colors"
+                          className="w-full flex items-center justify-center gap-1.5 py-6 text-xs text-subtle-foreground hover:text-muted-foreground hover:bg-accent/30 rounded transition-colors"
                         >
                           {showReadDone ? <EyeOff className="h-3 w-3" /> : <Eye className="h-3 w-3" />}
                           {showReadDone ? 'Hide' : 'Show'} {readDone.length} read
                         </button>
                       ) : (
-                        <div className="text-xs text-muted-foreground/50 py-6 text-center">
+                        <div className="text-xs text-subtle-foreground py-8 text-center">
                           {isFiltering ? 'No matches' : 'Drop tasks here'}
                         </div>
                       )}
-                      {isDoneCol && showReadDone && readDone.map(task => (
-                        <div key={task.id} className="opacity-70">
+                      {isDoneCol && showReadDone && readDone.map((task, index) => (
+                        <div key={task.id}>
                           <SortableTaskItem
                             task={task}
+                            index={index}
+                            landed={landed.has(task.id)}
                             projectName={projectName}
                             projectPath={projectPath}
                             onEdit={handleEdit}
@@ -878,7 +907,7 @@ export function TaskBoard({ projectId, projectName, projectPath, milestoneId, on
 
           <DragOverlay dropAnimation={null}>
             {activeTask && (
-              <div className="opacity-90 rotate-2">
+              <div className="shadow-pop">
                 <TaskItem task={activeTask} onEdit={() => {}} />
               </div>
             )}

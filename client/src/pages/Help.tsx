@@ -613,15 +613,15 @@ function SectionGit() {
       </P>
       <div className="flex flex-col gap-2 pl-4 my-3">
         <div className="flex items-center gap-2 text-sm">
-          <ArrowUp className="h-3.5 w-3.5 text-orange-400" />
+          <ArrowUp className="h-3.5 w-3.5 text-warning" />
           <span className="text-muted-foreground">Orange — unpushed commits (ahead of remote)</span>
         </div>
         <div className="flex items-center gap-2 text-sm">
-          <ArrowDown className="h-3.5 w-3.5 text-blue-400" />
+          <ArrowDown className="h-3.5 w-3.5 text-foreground" />
           <span className="text-muted-foreground">Blue — commits to pull (behind remote)</span>
         </div>
         <div className="flex items-center gap-2 text-sm">
-          <FileEdit className="h-3.5 w-3.5 text-yellow-400" />
+          <FileEdit className="h-3.5 w-3.5 text-warning" />
           <span className="text-muted-foreground">Yellow — uncommitted changes (staged + unstaged + untracked)</span>
         </div>
       </div>

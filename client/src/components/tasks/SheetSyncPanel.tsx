@@ -303,10 +303,10 @@ export function SheetSyncPanel({ projectId, milestoneId, tasks }: SheetSyncPanel
         <Tooltip>
           <TooltipTrigger asChild>
             <PopoverTrigger asChild>
-              <button className="flex items-center gap-1 text-[10px] text-emerald-500 font-medium px-1.5 py-0.5 rounded bg-emerald-500/10 hover:bg-emerald-500/20 transition-colors cursor-pointer">
+              <button className="flex items-center gap-1 text-[10px] text-success font-medium px-1.5 py-0.5 rounded bg-success/10 hover:bg-success/20 transition-colors cursor-pointer">
                 <Sheet className="h-3 w-3" />
                 Sheets
-                {config.lastSyncStatus === 'error' && <XCircle className="h-3 w-3 text-red-400" />}
+                {config.lastSyncStatus === 'error' && <XCircle className="h-3 w-3 text-destructive" />}
                 {isWorking && <Loader2 className="h-3 w-3 animate-spin" />}
               </button>
             </PopoverTrigger>
@@ -405,14 +405,14 @@ function SetupContent({
           href="https://sheets.new"
           target="_blank"
           rel="noopener noreferrer"
-          className="text-xs text-blue-500 hover:text-blue-400 underline underline-offset-2 transition-colors"
+          className="text-xs text-foreground hover:text-foreground/80 underline underline-offset-2 transition-colors"
         >
           1. Create a Sheet
         </a>
         <span className="text-muted-foreground/30">|</span>
         <button
           onClick={onCopyScript}
-          className="text-xs text-blue-500 hover:text-blue-400 underline underline-offset-2 transition-colors flex items-center gap-1"
+          className="text-xs text-foreground hover:text-foreground/80 underline underline-offset-2 transition-colors flex items-center gap-1"
         >
           {copied ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
           2. Copy Script
@@ -437,7 +437,7 @@ function SetupContent({
             <li>Execute as <strong>Me</strong>, Access <strong>Anyone</strong>, click Deploy</li>
             <li>Copy the deployment URL and paste below</li>
           </ol>
-          <p className="text-[10px] text-muted-foreground/70">
+          <p className="text-[10px] text-subtle-foreground">
             After deploying, do a Push, then click the <strong>paintbrush</strong> button to create the formatted Dashboard.
             Click paintbrush again after each Push to refresh the Dashboard view.
           </p>
@@ -486,7 +486,7 @@ function SetupContent({
       {/* Last sync info */}
       {isConfigured && lastSyncLabel && (
         <p className="text-[10px] text-muted-foreground flex items-center gap-1">
-          <CheckCircle2 className="h-3 w-3 text-emerald-500" />
+          <CheckCircle2 className="h-3 w-3 text-success" />
           Last synced {lastSyncLabel}
         </p>
       )}
@@ -524,7 +524,7 @@ function SetupContent({
         {isConfigured && onDisconnect && (
           <Tooltip>
             <TooltipTrigger asChild>
-              <Button variant="ghost" size="sm" className="h-7 w-7 p-0 text-red-400 hover:text-red-300" onClick={onDisconnect}>
+              <Button variant="ghost" size="sm" className="h-7 w-7 p-0 text-destructive hover:text-destructive/80" onClick={onDisconnect}>
                 <Unplug className="h-3.5 w-3.5" />
               </Button>
             </TooltipTrigger>

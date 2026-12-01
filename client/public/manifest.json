@@ -4,8 +4,8 @@
   "description": "Local development dashboard for managing projects, tasks, git, and terminal launchers",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#0a0a0f",
-  "theme_color": "#3b9eff",
+  "background_color": "#050506",
+  "theme_color": "#050506",
   "icons": [
     {
       "src": "/favicon.svg",

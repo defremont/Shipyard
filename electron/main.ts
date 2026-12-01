@@ -292,12 +292,12 @@ function createWindow() {
     minHeight: 600,
     title: 'Shipyard',
     icon: existsSync(ICON_PATH) ? ICON_PATH : undefined,
-    backgroundColor: '#07090c',
+    backgroundColor: '#0E0E10',
     show: false,
     autoHideMenuBar: true,
     titleBarStyle: process.platform === 'darwin' ? 'hiddenInset' : 'hidden',
     ...(process.platform !== 'darwin' ? {
-      titleBarOverlay: { color: '#0d1014', symbolColor: '#b3bbc6', height: 35 },
+      titleBarOverlay: { color: '#131315', symbolColor: '#A3A09A', height: 35 },
     } : {}),
     webPreferences: {
       preload: join(__dirname, 'preload.js'),

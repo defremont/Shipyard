@@ -7,72 +7,91 @@
  * The dark theme is deliberately quiet: no brand hue. Semantic roles:
  *   --primary  → interactive emphasis (light on dark) / inbox
  *   --warning  → in progress / needs attention (the one warm tone)
- *   --success  → done / positive (a light neutral, not green)
+ *   --success  → done only: the brand green #1D8A5A (guide of 2026-11-29);
+ *                --success-text is the readable variant for text and icons
+ *   --subtle-foreground → third text level (never muted-foreground/40..70)
  *   --destructive → urgent / errors / delete
  * Components must use these tokens (or the tailwind mappings success/warning)
  * instead of literal palette classes like text-purple-500.
  */
 @layer base {
   :root {
-    --background: 0 0% 100%;
-    --foreground: 240 10% 3.9%;
-    --card: 0 0% 100%;
-    --card-foreground: 240 10% 3.9%;
-    --popover: 0 0% 100%;
-    --popover-foreground: 240 10% 3.9%;
-    --primary: 212 90% 45%;
-    --primary-foreground: 0 0% 100%;
-    --secondary: 240 4.8% 95.9%;
-    --secondary-foreground: 240 5.9% 10%;
-    --muted: 240 4.8% 95.9%;
-    --muted-foreground: 240 3.8% 46.1%;
-    --accent: 240 4.8% 95.9%;
-    --accent-foreground: 240 5.9% 10%;
-    --destructive: 0 74% 50%;
-    --destructive-foreground: 0 0% 98%;
-    --success: 152 60% 34%;
-    --success-foreground: 0 0% 100%;
-    --warning: 32 95% 42%;
-    --warning-foreground: 0 0% 100%;
-    --border: 240 5.9% 90%;
-    --input: 240 5.9% 90%;
-    --ring: 212 90% 45%;
+    --background: 40 21.4% 94.5%;
+    --foreground: 240 4.1% 14.3%;
+    --card: 45 28.6% 97.3%;
+    --card-foreground: 240 4.1% 14.3%;
+    --popover: 40 42.9% 98.6%;
+    --popover-foreground: 240 4.1% 14.3%;
+    --primary: 240 5.3% 11.2%;
+    --primary-foreground: 40 21.4% 94.5%;
+    --secondary: 40 19.1% 90.8%;
+    --secondary-foreground: 240 4.1% 14.3%;
+    --muted: 40 19.1% 90.8%;
+    --muted-foreground: 38 4.9% 31.8%;
+    --subtle-foreground: 40 4.6% 38.6%;
+    --accent: 42 16.7% 88.2%;
+    --accent-foreground: 240 4.1% 14.3%;
+    --destructive: 4 50.2% 43.3%;
+    --destructive-foreground: 45 28.6% 97.3%;
+    --success: 154 65.3% 32.7%;
+    --success-text: 154 64.4% 26.5%;
+    --success-foreground: 40 21.4% 94.5%;
+    --warning: 39 69.3% 29.4%;
+    --warning-foreground: 45 28.6% 97.3%;
+    --border: 40 15% 84.3%;
+    --input: 42 11.9% 78.6%;
+    --ring: 38 4.5% 52%;
     --radius: 0.5rem;
-    --sidebar: 240 4.8% 95.9%;
-    --sidebar-foreground: 240 5.9% 10%;
-    --sidebar-border: 240 5.9% 90%;
+    --sidebar: 42 16.7% 88.2%;
+    --sidebar-foreground: 240 4.1% 14.3%;
+    --sidebar-border: 40 15% 84.3%;
+    --terminal: 240 9.1% 4.3%;
+    --overlay: 240 4.1% 14.3%;
+    --shadow-pop: 0 4px 12px rgb(35 35 38 / 0.10);
+    --shadow-modal: 0 12px 32px rgb(35 35 38 / 0.14);
+    --dur-1: 120ms;
+    --dur-2: 160ms;
+    --dur-3: 200ms;
+    --ease-out: cubic-bezier(0.2, 0, 0, 1);
+    --ease-in: cubic-bezier(0.4, 0, 1, 1);
   }
 
-  /* Dark is the only theme in use. The palette is neutral on purpose: greys
-     with a cool cast, one muted amber for "needs you", and red kept for
-     errors and deletes. Interactive emphasis is light-on-dark, not a hue. */
+  /* Dark is the only theme in use. Warm neutrals (ink and bone), brand guide of
+     2026-11-29: the greys carry a slight warm cast, one muted amber for "needs
+     you", red for errors and deletes, and the brand green only for done. */
   .dark {
-    --background: 216 26% 4%;
-    --foreground: 218 19% 92%;
-    --card: 214 21% 6.5%;
-    --card-foreground: 218 19% 92%;
-    --popover: 213 20% 8%;
-    --popover-foreground: 218 19% 92%;
-    --primary: 218 19% 92%;
-    --primary-foreground: 216 26% 6%;
-    --secondary: 213 20% 9%;
-    --secondary-foreground: 218 19% 92%;
-    --muted: 213 20% 9%;
-    --muted-foreground: 215 12% 59%;
-    --accent: 213 19% 11%;
-    --accent-foreground: 218 19% 95%;
-    --destructive: 0 55% 60%;
-    --destructive-foreground: 0 0% 98%;
-    --success: 213 14% 72%;
-    --success-foreground: 216 26% 6%;
-    --warning: 40 50% 57%;
-    --warning-foreground: 36 60% 8%;
-    --border: 214 18% 15%;
-    --input: 213 18% 18%;
-    --ring: 214 14% 50%;
-    --sidebar: 214 21% 6.5%;
-    --sidebar-foreground: 218 19% 92%;
-    --sidebar-border: 214 18% 15%;
+    --background: 240 6.7% 5.9%;
+    --foreground: 40 9.9% 82.2%;
+    --card: 240 5% 7.8%;
+    --card-foreground: 40 9.9% 82.2%;
+    --popover: 240 5.9% 10%;
+    --popover-foreground: 40 9.9% 82.2%;
+    --primary: 40 9.9% 82.2%;
+    --primary-foreground: 240 6.7% 5.9%;
+    --secondary: 240 5.9% 10%;
+    --secondary-foreground: 40 9.9% 82.2%;
+    --muted: 240 5.9% 10%;
+    --muted-foreground: 40 4.7% 62.2%;
+    --subtle-foreground: 40 3.6% 51.6%;
+    --accent: 240 6.3% 12.5%;
+    --accent-foreground: 40 9.9% 82.2%;
+    --destructive: 5 51.5% 61.2%;
+    --destructive-foreground: 240 6.7% 5.9%;
+    --success: 154 65.3% 32.7%;
+    --success-text: 153 37.5% 49.6%;
+    --success-foreground: 40 21.4% 94.5%;
+    --warning: 40 42.9% 56.1%;
+    --warning-foreground: 40 37.5% 6.3%;
+    --border: 240 5.3% 14.9%;
+    --input: 240 5.3% 18.6%;
+    --ring: 37 3.7% 42%;
+    --sidebar: 240 5% 7.8%;
+    --sidebar-foreground: 40 9.9% 82.2%;
+    --sidebar-border: 240 5.3% 14.9%;
+    --terminal: 240 9.1% 4.3%;
+    --overlay: 240 6.7% 5.9%;
+    --shadow-pop: 0 4px 12px rgb(0 0 0 / 0.28);
+    --shadow-modal: 0 12px 32px rgb(0 0 0 / 0.36);
   }
 }
 
@@ -86,6 +105,10 @@
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
+  }
+  :focus-visible {
+    outline: 2px solid hsl(var(--ring));
+    outline-offset: 1px;
   }
 }
 
@@ -125,17 +148,33 @@
   }
 }
 
-/* Motion — short and plain. Things arrive; nothing bounces or glows. */
-@keyframes sy-rise { from { opacity: 0; transform: translateY(4px); } }
+/* Motion — short and plain. Opacity and transform only. */
+@keyframes sy-rise  { from { opacity: 0; transform: translateY(4px); } }
 @keyframes sy-slide { from { opacity: 0; transform: translateX(-12px); } }
-@keyframes sy-grow { from { opacity: 0; max-width: 0; } }
-@keyframes sy-fade { from { opacity: 0; } }
+@keyframes sy-grow  { from { opacity: 0; transform: scaleX(0.96); } }
+@keyframes sy-fade  { from { opacity: 0; } }
+@keyframes sy-pop   { from { opacity: 0; scale: 0.98; } }
+@keyframes sy-out   { to   { opacity: 0; } }
+@keyframes sy-breathe { 0%, 100% { opacity: 1; } 50% { opacity: 0.45; } }
+@keyframes sy-land   { from { opacity: 0.4; transform: scale(0.985); } }
+@keyframes sy-sweep  { from { transform: translateX(-100%); } to { transform: translateX(400%); } }
 @layer utilities {
-  .anim-rise { animation: sy-rise 0.18s ease-out; }
-  .anim-slide { animation: sy-slide 0.2s ease-out; }
-  .anim-grow { animation: sy-grow 0.24s ease-out; }
-  .anim-fade { animation: sy-fade 0.16s ease-out; }
+  .anim-rise  { animation: sy-rise  var(--dur-2) var(--ease-out); }
+  .anim-slide { animation: sy-slide var(--dur-3) var(--ease-out); }
+  .anim-grow  { animation: sy-grow  var(--dur-2) var(--ease-out); transform-origin: left center; }
+  .anim-fade  { animation: sy-fade  var(--dur-2) var(--ease-out); }
+  .anim-breathe { animation: sy-breathe 1.6s ease-in-out infinite; }
+  .anim-land  { animation: sy-land var(--dur-3) var(--ease-out); }
+  .anim-sweep { animation: sy-sweep 1.8s linear infinite; }
+  .anim-stagger > * { animation-delay: calc(var(--i, 0) * 30ms); animation-fill-mode: backwards; }
 }
+/* Radix surfaces: enter on open, fade on close */
+.anim-pop:not([data-state='closed']) { animation: sy-pop var(--dur-2) var(--ease-out); }
+.anim-pop[data-state='closed']       { animation: sy-out var(--dur-1) var(--ease-in); }
+.anim-overlay:not([data-state='closed']) { animation: sy-fade var(--dur-3) var(--ease-out); }
+.anim-overlay[data-state='closed']       { animation: sy-out var(--dur-1) var(--ease-in); }
 @media (prefers-reduced-motion: reduce) {
-  .anim-rise, .anim-slide, .anim-grow, .anim-fade { animation: none; }
+  .anim-rise, .anim-slide, .anim-grow, .anim-fade, .anim-breathe, .anim-land, .anim-sweep,
+  .anim-pop, .anim-overlay { animation: none !important; }
+  .anim-stagger > * { animation-delay: 0ms !important; }
 }

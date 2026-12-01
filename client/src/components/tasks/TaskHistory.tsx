@@ -28,7 +28,7 @@ function Entry({ entry, fresh }: { entry: HistoryEntry; fresh: boolean }) {
       )} />
       <div className="flex items-baseline gap-2 text-xs">
         <span className={cn('font-medium', fresh && 'text-primary')}>{LABELS[entry.kind]}</span>
-        <span className="text-muted-foreground/60" title={format(date, 'yyyy-MM-dd HH:mm')}>
+        <span className="text-subtle-foreground" title={format(date, 'yyyy-MM-dd HH:mm')}>
           {formatDistanceToNow(date, { addSuffix: true })}
         </span>
       </div>
@@ -39,7 +39,7 @@ function Entry({ entry, fresh }: { entry: HistoryEntry; fresh: boolean }) {
             {entry.body}
           </p>
           {long && (
-            <button onClick={() => setOpen(v => !v)} className="mt-0.5 text-[11px] text-muted-foreground/70 hover:text-foreground">
+            <button onClick={() => setOpen(v => !v)} className="mt-0.5 text-[11px] text-subtle-foreground hover:text-foreground">
               {open ? 'Show less' : 'Show more'}
             </button>
           )}

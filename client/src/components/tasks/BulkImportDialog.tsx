@@ -231,7 +231,7 @@ export function BulkImportDialog({ projectId, open, onOpenChange }: BulkImportDi
                         <option value="in_progress">in progress</option>
                         <option value="done">done</option>
                       </select>
-                      <button onClick={() => removeTask(i)} className="text-muted-foreground/40 hover:text-red-400 p-0.5">
+                      <button onClick={() => removeTask(i)} className="text-subtle-foreground hover:text-destructive/80 p-0.5">
                         <Trash2 className="h-3 w-3" />
                       </button>
                     </div>

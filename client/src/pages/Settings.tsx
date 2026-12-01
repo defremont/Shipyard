@@ -319,14 +319,14 @@ export function Settings() {
                                 <div className="flex items-center gap-2">
                                   <span className="text-xs font-medium">{p.name}</span>
                                   {p.isGitRepo && <GitBranch className="h-3 w-3 text-muted-foreground" />}
-                                  {alreadyAdded && <Badge variant="secondary" className="text-[9px] px-1 py-0">added</Badge>}
+                                  {alreadyAdded && <Badge variant="secondary" className="text-[10px] px-1 py-0">added</Badge>}
                                 </div>
                                 <p className="text-[10px] text-muted-foreground truncate">{p.path}</p>
                               </div>
                               {p.techStack.length > 0 && (
                                 <div className="flex gap-1 shrink-0">
                                   {p.techStack.slice(0, 3).map(t => (
-                                    <Badge key={t} variant="outline" className="text-[9px] px-1 py-0">{t}</Badge>
+                                    <Badge key={t} variant="outline" className="text-[10px] px-1 py-0">{t}</Badge>
                                   ))}
                                 </div>
                               )}
@@ -352,7 +352,7 @@ export function Settings() {
                     <div className="border rounded-lg divide-y max-h-[28rem] overflow-y-auto scrollbar-dark">
                       {projects.map(p => (
                         <div key={p.id} className="flex items-center gap-3 px-3 py-2 group">
-                          <FolderOpen className="h-3.5 w-3.5 text-muted-foreground/50 shrink-0" />
+                          <FolderOpen className="h-3.5 w-3.5 text-subtle-foreground shrink-0" />
                           <div className="flex-1 min-w-0">
                             <span className="text-xs font-medium">{p.name}</span>
                             <p className="text-[10px] text-muted-foreground truncate">{p.path}</p>
@@ -360,7 +360,7 @@ export function Settings() {
                           {p.techStack.length > 0 && (
                             <div className="flex gap-1 shrink-0 hidden sm:flex">
                               {p.techStack.slice(0, 4).map((t: string) => (
-                                <Badge key={t} variant="outline" className="text-[9px] px-1 py-0">{t}</Badge>
+                                <Badge key={t} variant="outline" className="text-[10px] px-1 py-0">{t}</Badge>
                               ))}
                             </div>
                           )}
@@ -412,7 +412,7 @@ export function Settings() {
                       soundOn ? 'bg-primary' : 'bg-muted'
                     )}>
                       <div className={cn(
-                        'absolute top-0.5 h-4 w-4 rounded-full bg-white transition-transform',
+                        'absolute top-0.5 h-4 w-4 rounded-full bg-background transition-transform',
                         soundOn ? 'translate-x-4' : 'translate-x-0.5'
                       )} />
                     </div>

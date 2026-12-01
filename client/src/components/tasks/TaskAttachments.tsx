@@ -77,7 +77,7 @@ export function TaskAttachments({ projectId, taskId, milestoneId, attachments }:
           <FileText className="h-3.5 w-3.5 shrink-0" />
           <span className="min-w-0 flex-1 truncate">{attachment.name}</span>
           {attachment.bytes ? (
-            <span className="shrink-0 text-[10px] text-muted-foreground/60">{formatBytes(attachment.bytes)}</span>
+            <span className="shrink-0 text-[10px] text-subtle-foreground">{formatBytes(attachment.bytes)}</span>
           ) : null}
         </a>
       ))}

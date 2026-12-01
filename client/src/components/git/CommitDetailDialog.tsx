@@ -58,18 +58,18 @@ export function CommitDetailDialog({ open, onOpenChange, projectId, commit, subr
                 <span className="text-xs text-muted-foreground">
                   {commit.author_name}
                 </span>
-                <span className="text-xs text-muted-foreground/50">&middot;</span>
-                <span className="text-xs text-muted-foreground/70">
+                <span className="text-xs text-subtle-foreground">&middot;</span>
+                <span className="text-xs text-subtle-foreground">
                   {(() => { try { return formatDistanceToNow(new Date(commit.date), { addSuffix: true }) } catch { return '' } })()}
                 </span>
-                <span className="text-xs text-muted-foreground/50">&middot;</span>
+                <span className="text-xs text-subtle-foreground">&middot;</span>
                 <button
                   onClick={copyHash}
-                  className="inline-flex items-center gap-1 text-xs font-mono text-muted-foreground/60 hover:text-foreground transition-colors"
+                  className="inline-flex items-center gap-1 text-xs font-mono text-subtle-foreground hover:text-foreground transition-colors"
                   title="Copy full hash"
                 >
                   {commit.hash.substring(0, 7)}
-                  {copied ? <Check className="h-3 w-3 text-green-500" /> : <Copy className="h-3 w-3" />}
+                  {copied ? <Check className="h-3 w-3 text-success" /> : <Copy className="h-3 w-3" />}
                 </button>
               </DialogDescription>
             </div>
@@ -82,12 +82,12 @@ export function CommitDetailDialog({ open, onOpenChange, projectId, commit, subr
                 {data.files.length} file{data.files.length !== 1 ? 's' : ''} changed
               </span>
               {totalAdditions > 0 && (
-                <span className="text-[11px] text-green-500 flex items-center gap-0.5">
+                <span className="text-[11px] text-success flex items-center gap-0.5">
                   <Plus className="h-3 w-3" />{totalAdditions} addition{totalAdditions !== 1 ? 's' : ''}
                 </span>
               )}
               {totalDeletions > 0 && (
-                <span className="text-[11px] text-red-500 flex items-center gap-0.5">
+                <span className="text-[11px] text-destructive flex items-center gap-0.5">
                   <Minus className="h-3 w-3" />{totalDeletions} deletion{totalDeletions !== 1 ? 's' : ''}
                 </span>
               )}

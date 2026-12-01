@@ -90,12 +90,12 @@ export function SidePanel() {
     <>
     {/* Source control, chat and the project list are visited, not lived in:
         they open over the work area and leave it its full width. */}
-    {!full && <div className="anim-fade absolute inset-0 z-30 bg-background/50" onClick={togglePanel} />}
+    {!full && <div className="anim-fade absolute inset-0 z-30 bg-overlay/50" onClick={togglePanel} />}
     <div
       ref={panelRef}
       className={cn(
         'absolute inset-y-0 left-0 z-40 flex',
-        full ? 'right-0' : 'anim-slide shadow-2xl shadow-black/60'
+        full ? 'right-0' : 'anim-slide shadow-modal'
       )}
       style={full ? undefined : { width }}
     >

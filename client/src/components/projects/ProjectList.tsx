@@ -119,7 +119,7 @@ export function ProjectList({ projects, taskCounts }: ProjectListProps) {
               <ListFilter className="h-3.5 w-3.5" />
               Filter
               {activeFilterCount > 0 && (
-                <span className="flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[9px] font-semibold text-primary-foreground tabular-nums">
+                <span className="flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-semibold text-primary-foreground tabular-nums">
                   {activeFilterCount}
                 </span>
               )}
@@ -160,7 +160,7 @@ export function ProjectList({ projects, taskCounts }: ProjectListProps) {
           </DropdownMenuContent>
         </DropdownMenu>
         {hasFilters && (
-          <span className="text-[11px] text-muted-foreground/50 ml-1">
+          <span className="text-[11px] text-subtle-foreground ml-1">
             {filtered.length} of {projects.length}
           </span>
         )}

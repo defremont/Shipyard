@@ -45,7 +45,7 @@ export function TaskForecastSummary({ projectId, forecast, isLoading }: { projec
                 title={`Confidence: ${confidenceLabel[forecast.confidence]}`}
                 className={cn(
                   'h-1.5 w-1.5 rounded-full',
-                  forecast.confidence === 'high' ? 'bg-success' :
+                  forecast.confidence === 'high' ? 'bg-foreground/70' :
                     forecast.confidence === 'medium' ? 'bg-warning' : 'bg-muted-foreground/50'
                 )}
               />

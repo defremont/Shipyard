@@ -8,7 +8,7 @@ import type { Task } from '@/hooks/useTasks'
  * Single source of truth for how priorities and statuses look across the app.
  * Only urgent/high carry color so the board stays calm; medium/low recede.
  * Status hues map to the semantic tokens in index.css:
- *   inbox/todo → primary (blue) · in_progress → warning (amber) · done → success (green)
+ *   inbox/todo → primary (neutral light) · in_progress → warning (amber) · done → success (brand green)
  */
 
 export interface PriorityVisual {
@@ -24,7 +24,7 @@ export const PRIORITY_CONFIG: Record<Task['priority'], PriorityVisual> = {
   urgent: { icon: AlertTriangle, color: 'text-destructive', badge: 'bg-destructive/15 text-destructive', label: 'Urgent', order: 0 },
   high: { icon: ArrowUp, color: 'text-warning', badge: 'bg-warning/15 text-warning', label: 'High', order: 1 },
   medium: { icon: Minus, color: 'text-muted-foreground', badge: 'bg-muted text-muted-foreground', label: 'Medium', order: 2 },
-  low: { icon: ArrowDown, color: 'text-muted-foreground/60', badge: 'bg-muted text-muted-foreground/70', label: 'Low', order: 3 },
+  low: { icon: ArrowDown, color: 'text-subtle-foreground', badge: 'bg-muted text-subtle-foreground', label: 'Low', order: 3 },
 }
 
 export interface StatusVisual {

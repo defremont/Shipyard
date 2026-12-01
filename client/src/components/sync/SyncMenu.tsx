@@ -85,7 +85,7 @@ export function SyncMenu({ projectId, projectName, milestoneId, tasks }: Props) 
         <TooltipTrigger asChild>
           <PopoverTrigger asChild>
             <Button variant="outline" size="sm" className="h-7 text-xs gap-1.5">
-              <RefreshCw className={cn('h-3.5 w-3.5', anyEnabled && 'text-success')} />
+              <RefreshCw className={'h-3.5 w-3.5'} />
               Sync
             </Button>
           </PopoverTrigger>
@@ -96,7 +96,7 @@ export function SyncMenu({ projectId, projectName, milestoneId, tasks }: Props) 
         <div className="p-3 border-b">
           <div className="text-xs font-semibold flex items-center gap-2">
             Sync integrations
-            <Badge variant="outline" className="text-[9px] px-1 py-0 text-muted-foreground">
+            <Badge variant="outline" className="text-[10px] px-1 py-0 text-muted-foreground">
               Milestone: {milestoneName}
             </Badge>
           </div>
@@ -110,7 +110,7 @@ export function SyncMenu({ projectId, projectName, milestoneId, tasks }: Props) 
           <div className="space-y-1.5">
             <div className="flex items-center gap-2">
               <span className="text-xs font-medium">Google Sheets</span>
-              <Badge variant="outline" className="text-[9px] px-1 py-0 text-muted-foreground">
+              <Badge variant="outline" className="text-[10px] px-1 py-0 text-muted-foreground">
                 per milestone
               </Badge>
             </div>
@@ -125,7 +125,7 @@ export function SyncMenu({ projectId, projectName, milestoneId, tasks }: Props) 
             providerId="trello"
             providerLabel="Trello"
             providerIcon={LayoutDashboard}
-            providerColor="text-sky-500"
+            providerColor="text-foreground"
             providerStatus={trelloProv}
             integration={trelloInt}
             projectId={projectId}
@@ -325,18 +325,18 @@ function ProjectProviderRow({
         <Icon className={cn('h-4 w-4', providerColor)} />
         <span className="text-xs font-medium">{providerLabel}</span>
         {!connected && (
-          <Badge variant="outline" className="text-[9px] px-1 py-0 text-muted-foreground">
+          <Badge variant="outline" className="text-[10px] px-1 py-0 text-muted-foreground">
             not connected
           </Badge>
         )}
         {connected && enabled && (
-          <Badge variant="outline" className="text-[9px] px-1 py-0 text-success border-success/30">
+          <Badge variant="outline" className="text-[10px] px-1 py-0 text-muted-foreground">
             <CheckCircle2 className="h-2.5 w-2.5 mr-0.5" />
             enabled · {milestoneName}
           </Badge>
         )}
         {integration?.lastSyncStatus === 'error' && (
-          <Badge variant="outline" className="text-[9px] px-1 py-0 text-red-500 border-red-500/30">
+          <Badge variant="outline" className="text-[10px] px-1 py-0 text-destructive border-destructive/30">
             <XCircle className="h-2.5 w-2.5 mr-0.5" />
             error
           </Badge>
@@ -473,7 +473,7 @@ function ProjectProviderRow({
           )}
 
           {integration?.lastSyncError && (
-            <p className="text-[10px] text-red-500 truncate">{integration.lastSyncError}</p>
+            <p className="text-[10px] text-destructive truncate">{integration.lastSyncError}</p>
           )}
         </>
       )}

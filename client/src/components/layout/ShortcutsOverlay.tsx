@@ -33,7 +33,7 @@ export function ShortcutsOverlay() {
                     </kbd>
                     <span className="text-muted-foreground">
                       {item.label}
-                      {item.desktopOnly && <span className="ml-1 text-muted-foreground/60">*</span>}
+                      {item.desktopOnly && <span className="ml-1 text-subtle-foreground">*</span>}
                     </span>
                   </div>
                 ))}
@@ -41,7 +41,7 @@ export function ShortcutsOverlay() {
             </div>
           ))}
           {hasDesktopOnly && (
-            <p className="border-t pt-2 text-[11px] text-muted-foreground/70">
+            <p className="border-t pt-2 text-[11px] text-subtle-foreground">
               * The browser keeps these keys for itself — they only work in the desktop app.
             </p>
           )}

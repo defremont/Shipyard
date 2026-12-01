@@ -97,7 +97,7 @@ export function MilestoneSelector({ projectId, milestoneId, onMilestoneChange }:
           <button className="flex items-center gap-1 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors px-1.5 py-0.5 rounded hover:bg-accent">
             <span className={cn(
               'w-1.5 h-1.5 rounded-full',
-              active?.status === 'active' ? 'bg-success' : 'bg-muted-foreground/40'
+              active?.status === 'active' ? 'bg-muted-foreground' : 'bg-muted-foreground/40'
             )} />
             {active?.name || 'General'}
             <ChevronDown className="h-3 w-3" />
@@ -116,7 +116,7 @@ export function MilestoneSelector({ projectId, milestoneId, onMilestoneChange }:
                     : 'hover:bg-accent/50 text-muted-foreground'
                 )}
               >
-                <span className="w-1.5 h-1.5 rounded-full bg-green-500 shrink-0" />
+                <span className="w-1.5 h-1.5 rounded-full bg-success shrink-0" />
                 <span className="flex-1 truncate">{m.name}</span>
                 {m.id !== 'default' && (
                   <div className="opacity-0 group-hover:opacity-100 flex items-center gap-0.5">
@@ -136,7 +136,7 @@ export function MilestoneSelector({ projectId, milestoneId, onMilestoneChange }:
             {milestones?.some(m => m.status === 'closed') && (
               <>
                 <div className="border-t my-1" />
-                <div className="px-2 py-1 text-[10px] text-muted-foreground/50 uppercase tracking-wider">Closed</div>
+                <div className="px-2 py-1 text-[10px] text-subtle-foreground uppercase tracking-wider">Closed</div>
                 {milestones.filter(m => m.status === 'closed').map(m => (
                   <div
                     key={m.id}
@@ -145,7 +145,7 @@ export function MilestoneSelector({ projectId, milestoneId, onMilestoneChange }:
                       'flex items-center gap-2 px-2 py-1.5 rounded cursor-pointer text-xs group',
                       m.id === milestoneId
                         ? 'bg-accent text-foreground'
-                        : 'hover:bg-accent/50 text-muted-foreground/60'
+                        : 'hover:bg-accent/50 text-subtle-foreground'
                     )}
                   >
                     <span className="w-1.5 h-1.5 rounded-full bg-muted-foreground/40 shrink-0" />

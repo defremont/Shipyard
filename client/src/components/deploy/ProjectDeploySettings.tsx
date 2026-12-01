@@ -203,9 +203,9 @@ export function ProjectDeploySettings({ projectId, subRepos }: { projectId: stri
                     >
                       <span className="truncate">{service.name}</span>
                       {already ? (
-                        <span className="shrink-0 pl-2 text-[9px] text-success">linked</span>
+                        <span className="shrink-0 pl-2 text-[10px] text-muted-foreground">linked</span>
                       ) : service.repo ? (
-                        <span className="shrink-0 truncate pl-2 font-mono text-[9px] text-muted-foreground">{service.repo}</span>
+                        <span className="shrink-0 truncate pl-2 font-mono text-[10px] text-muted-foreground">{service.repo}</span>
                       ) : null}
                     </button>
                   )

@@ -30,7 +30,7 @@ interface ElectronTitlebarAPI {
 }
 
 function Shortcut({ children }: { children: React.ReactNode }) {
-  return <span className="ml-auto pl-6 text-[10px] text-muted-foreground/60">{children}</span>
+  return <span className="ml-auto pl-6 text-[10px] text-subtle-foreground">{children}</span>
 }
 
 function MenuGroup({ label, children }: { label: string; children: React.ReactNode }) {
@@ -75,10 +75,10 @@ export function AppTitleBar() {
         <DropdownMenuTrigger
           aria-label="Shipyard menu"
           title="Menu"
-          className="app-no-drag flex h-7 shrink-0 items-center gap-1 rounded px-1.5 hover:bg-accent focus:outline-none data-[state=open]:bg-accent"
+          className="app-no-drag flex h-7 shrink-0 items-center gap-1 rounded px-1.5 hover:bg-accent focus-visible:ring-1 focus-visible:ring-ring focus:outline-none data-[state=open]:bg-accent"
         >
           <img src="/favicon.svg" alt="" className="h-4 w-4" draggable={false} />
-          <ChevronDown className="h-2.5 w-2.5 text-muted-foreground/50" />
+          <ChevronDown className="h-2.5 w-2.5 text-subtle-foreground" />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="start" className="w-44">
           <MenuGroup label="File">
@@ -150,7 +150,7 @@ export function AppTitleBar() {
       </button>
       <ClaudeUsageBadge />
       <DropdownMenu>
-        <DropdownMenuTrigger className={cn(iconButton, 'focus:outline-none data-[state=open]:bg-accent')} title="Settings and help" aria-label="Settings and help">
+        <DropdownMenuTrigger className={cn(iconButton, 'focus-visible:ring-1 focus-visible:ring-ring focus:outline-none data-[state=open]:bg-accent')} title="Settings and help" aria-label="Settings and help">
           <Settings className="h-3.5 w-3.5" />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-48">
@@ -183,7 +183,7 @@ function AgentsButton({ className }: { className: string }) {
     >
       <LayoutGrid className="h-3.5 w-3.5" />
       {waiting > 0 && (
-        <span className="absolute -right-0.5 -top-0.5 flex h-3.5 min-w-3.5 items-center justify-center rounded-full bg-warning px-0.5 text-[9px] font-semibold tabular-nums text-background">
+        <span className="absolute -right-0.5 -top-0.5 flex h-3.5 min-w-3.5 items-center justify-center rounded-full bg-warning px-0.5 text-[10px] font-medium tabular-nums text-background">
           {waiting}
         </span>
       )}
@@ -215,7 +215,7 @@ function InboxButton({ className }: { className: string }) {
     >
       <Inbox className="h-3.5 w-3.5" />
       {count > 0 && (
-        <span className="absolute -right-0.5 -top-0.5 flex h-3.5 min-w-3.5 items-center justify-center rounded-full bg-primary px-0.5 text-[9px] font-semibold tabular-nums text-primary-foreground">
+        <span className="absolute -right-0.5 -top-0.5 flex h-3.5 min-w-3.5 items-center justify-center rounded-full bg-primary px-0.5 text-[10px] font-medium tabular-nums text-primary-foreground">
           {count > 99 ? '99' : count}
         </span>
       )}

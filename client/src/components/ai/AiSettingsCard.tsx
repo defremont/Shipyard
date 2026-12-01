@@ -19,7 +19,7 @@ function ProviderRow({ status, onConfigure }: { status: AiProviderStatus; onConf
         <p className="text-sm font-medium flex items-center gap-2">
           {meta.label}
           {status.cliAvailable && (
-            <span className="inline-flex items-center gap-1 text-[10px] text-success">
+            <span className="inline-flex items-center gap-1 text-[10px] text-muted-foreground">
               <Terminal className="h-2.5 w-2.5" />
               {meta.cliCommand}
             </span>
@@ -100,7 +100,7 @@ export function AiSettingsCard() {
 
         {active && activeLabel && (
           <div className="flex items-center gap-2 text-xs text-muted-foreground bg-muted/30 rounded-lg p-2.5">
-            <div className="h-2 w-2 rounded-full bg-success" />
+            <div className="h-2 w-2 rounded-full bg-muted-foreground" />
             Answering now: <span className="font-medium text-foreground">{active.label} — {activeLabel}</span>
             {active.provider !== status?.preferredProvider && (
               <span className="text-warning">(preferred provider unavailable)</span>

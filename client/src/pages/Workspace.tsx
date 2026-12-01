@@ -156,7 +156,7 @@ export function Workspace() {
               className={cn(
                 'flex h-6 shrink-0 items-center gap-1.5 rounded px-2 text-[11px] font-medium transition-colors',
                 taskRail
-                  ? 'bg-background text-foreground shadow-sm ring-1 ring-border/80'
+                  ? 'bg-background text-foreground ring-1 ring-border/80'
                   : 'text-muted-foreground hover:bg-accent hover:text-foreground'
               )}
             >
@@ -185,7 +185,7 @@ export function Workspace() {
               className={cn(
                 'flex h-6 items-center gap-1.5 rounded px-2.5 text-[11px] font-medium transition-colors',
                 terminalFull
-                  ? 'bg-background text-foreground shadow-sm'
+                  ? 'bg-background text-foreground'
                   : 'text-muted-foreground hover:text-foreground'
               )}
             >
@@ -197,7 +197,7 @@ export function Workspace() {
               className={cn(
                 'flex h-6 items-center gap-1.5 rounded px-2.5 text-[11px] font-medium transition-colors',
                 workspaceMode === 'tasks' && !terminalFull
-                  ? 'bg-background text-foreground shadow-sm'
+                  ? 'bg-background text-foreground'
                   : 'text-muted-foreground hover:text-foreground'
               )}
             >
@@ -209,7 +209,7 @@ export function Workspace() {
               className={cn(
                 'flex h-6 items-center gap-1.5 rounded px-2.5 text-[11px] font-medium transition-colors',
                 workspaceMode === 'editor' && !terminalFull
-                  ? 'bg-background text-foreground shadow-sm'
+                  ? 'bg-background text-foreground'
                   : 'text-muted-foreground hover:text-foreground'
               )}
             >
@@ -236,7 +236,7 @@ export function Workspace() {
             </span>
             {project.isGitRepo && (gitChanges > 0
               ? <span className="tabular-nums text-warning">{gitChanges} changed</span>
-              : <span className="text-muted-foreground/70">clean</span>)}
+              : <span className="text-subtle-foreground">clean</span>)}
           </button>
         )}
 
@@ -273,7 +273,7 @@ export function Workspace() {
         {/* Everything secondary lives in one overflow menu */}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <button className="p-1.5 rounded-md text-muted-foreground/40 hover:text-foreground hover:bg-accent transition-colors shrink-0">
+            <button className="p-1.5 rounded-md text-subtle-foreground hover:text-foreground hover:bg-accent transition-colors shrink-0">
               <MoreHorizontal className="h-3.5 w-3.5" />
             </button>
           </DropdownMenuTrigger>
@@ -339,7 +339,7 @@ export function Workspace() {
         )}
         <div className={cn(
           'flex-1 min-w-0 flex flex-col',
-          workspaceMode === 'tasks' && 'overflow-y-auto px-3 py-2 scrollbar-dark'
+          workspaceMode === 'tasks' && 'overflow-auto px-3 py-2 [scrollbar-gutter:stable]'
         )}>
           {workspaceMode === 'tasks' ? (
             <TaskBoard

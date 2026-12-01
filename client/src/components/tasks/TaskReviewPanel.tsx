@@ -170,7 +170,7 @@ export function TaskReviewPanel({ task, onDone }: TaskReviewPanelProps) {
         </span>
         {(data?.files.length ?? 0) > 0 && (
           <>
-            <span className="text-muted-foreground/50">&middot;</span>
+            <span className="text-subtle-foreground">&middot;</span>
             <span>{data!.files.length} file{data!.files.length !== 1 ? 's' : ''}</span>
           </>
         )}
@@ -203,9 +203,9 @@ export function TaskReviewPanel({ task, onDone }: TaskReviewPanelProps) {
 
       {commits.length === 0 ? (
         <div className="text-center py-6 space-y-1">
-          <GitCommit className="h-5 w-5 mx-auto text-muted-foreground/50" />
+          <GitCommit className="h-5 w-5 mx-auto text-subtle-foreground" />
           <p className="text-sm text-muted-foreground">No commits since task started</p>
-          <p className="text-[11px] text-muted-foreground/70 max-w-sm mx-auto leading-relaxed">
+          <p className="text-[11px] text-subtle-foreground max-w-sm mx-auto leading-relaxed">
             The work may still be uncommitted, may live on another branch
             {data?.branch && <> (this one is <span className="font-mono">{data.branch}</span>)</>}
             , or in a sub-repository.

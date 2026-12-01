@@ -76,7 +76,7 @@ const DemandCard = memo(function DemandCard({ d, projects, webUrl }: {
   return (
     <article className={cn('anim-rise rounded-lg border bg-card', d.duplicate_of && 'border-warning/40')}>
       <div className="flex items-start gap-2 border-b px-3 py-2">
-        <span className="mt-1 font-mono text-[10px] text-muted-foreground/60">#{d.seq}</span>
+        <span className="mt-1 font-mono text-[10px] text-subtle-foreground">#{d.seq}</span>
         <input
           value={title}
           onChange={e => setTitle(e.target.value)}
@@ -84,7 +84,7 @@ const DemandCard = memo(function DemandCard({ d, projects, webUrl }: {
           className="min-w-0 flex-1 bg-transparent text-[13px] font-medium outline-none"
           aria-label="Title"
         />
-        <span className="shrink-0 text-[10px] text-muted-foreground/60" title={d.created_at}>
+        <span className="shrink-0 text-[10px] text-subtle-foreground" title={d.created_at}>
           {formatDistanceToNow(new Date(d.created_at), { addSuffix: true })}
         </span>
       </div>
@@ -156,11 +156,11 @@ const DemandCard = memo(function DemandCard({ d, projects, webUrl }: {
 
         <div className="min-w-0 space-y-1.5 rounded border bg-background/50 p-2">
           <div className="text-[11px] font-medium text-muted-foreground">{d.contact_name} said</div>
-          {d.messages.length === 0 && <div className="text-[11px] text-muted-foreground/60">No message linked</div>}
+          {d.messages.length === 0 && <div className="text-[11px] text-subtle-foreground">No message linked</div>}
           {d.messages.map(m => (
-            <div key={m.id} className={cn('text-[11px] leading-relaxed', m.from_me ? 'text-muted-foreground/70' : 'text-foreground/90')}>
-              <span className="mr-1 text-[10px] uppercase text-muted-foreground/50">{m.from_me ? 'you' : m.kind}</span>
-              {m.body || <span className="italic text-muted-foreground/50">(not read yet)</span>}
+            <div key={m.id} className={cn('text-[11px] leading-relaxed', m.from_me ? 'text-subtle-foreground' : 'text-foreground/90')}>
+              <span className="mr-1 text-[10px] uppercase text-subtle-foreground">{m.from_me ? 'you' : m.kind}</span>
+              {m.body || <span className="italic text-subtle-foreground">(not read yet)</span>}
             </div>
           ))}
         </div>
@@ -234,7 +234,7 @@ export function InboxReviewPage() {
         {groups.map(([client, list]) => (
           <section key={client} className="mb-6">
             <h2 className="mb-2 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
-              {client} <span className="tabular-nums text-muted-foreground/50">{list.length}</span>
+              {client} <span className="tabular-nums text-subtle-foreground">{list.length}</span>
             </h2>
             <div className="space-y-3">
               {list.map(d => <DemandCard key={`${d.id}:${d.merged_at ?? ''}`} d={d} projects={projectList} webUrl={data!.url} />)}

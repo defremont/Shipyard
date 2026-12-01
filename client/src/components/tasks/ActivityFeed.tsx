@@ -51,7 +51,7 @@ export function ActivityFeed({ tasks, projectNames, onSelect }: ActivityFeedProp
     <div className="space-y-1">
       <div className="flex items-center gap-2 px-1">
         <h2 className="text-xs font-medium text-muted-foreground">Activity</h2>
-        <span className="text-[11px] text-muted-foreground/40">last 24h</span>
+        <span className="text-[11px] text-subtle-foreground">last 24h</span>
       </div>
 
       <div className="rounded-lg border divide-y divide-border/50">
@@ -115,13 +115,13 @@ function ActivityRow({ event, now, projectName, agentName, onSelect }: ActivityR
       <span className="shrink-0 max-w-[140px] truncate text-muted-foreground">{projectName}</span>
       <span className="shrink-0 text-muted-foreground/30">·</span>
       {task.number != null && (
-        <span className="shrink-0 text-muted-foreground/50 tabular-nums">#{task.number}</span>
+        <span className="shrink-0 text-subtle-foreground tabular-nums">#{task.number}</span>
       )}
       <span className="truncate">{task.title}</span>
       {event.detail && (
-        <span className="hidden xl:inline truncate text-muted-foreground/50">— {event.detail}</span>
+        <span className="hidden xl:inline truncate text-subtle-foreground">— {event.detail}</span>
       )}
-      <span className="ml-auto shrink-0 flex items-center gap-2 text-muted-foreground/60">
+      <span className="ml-auto shrink-0 flex items-center gap-2 text-subtle-foreground">
         {agentName && <span className="hidden sm:inline">{agentName}</span>}
         <time dateTime={new Date(event.at).toISOString()}>{shortAgo(event.at, now)}</time>
       </span>

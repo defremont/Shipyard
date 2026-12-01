@@ -59,7 +59,7 @@ export function McpSettingsCard() {
           <Server className="h-4 w-4" />
           MCP Server
           {status?.enabled && (
-            <Badge variant="default" className="text-[10px] px-1.5 py-0 bg-green-600">Active</Badge>
+            <Badge variant="default" className="text-[10px] px-1.5 py-0 bg-success text-success-foreground">Active</Badge>
           )}
         </CardTitle>
         <CardDescription>
@@ -88,7 +88,7 @@ export function McpSettingsCard() {
             {/* Auth Toggle */}
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                {status.requireAuth ? <Shield className="h-4 w-4 text-green-500" /> : <ShieldOff className="h-4 w-4 text-yellow-500" />}
+                {status.requireAuth ? <Shield className="h-4 w-4 text-success" /> : <ShieldOff className="h-4 w-4 text-warning" />}
                 <div>
                   <p className="text-sm font-medium">Require Authorization</p>
                   <p className="text-xs text-muted-foreground">
@@ -112,7 +112,7 @@ export function McpSettingsCard() {
                   className="h-6 w-6 shrink-0"
                   onClick={() => handleCopy(serverUrl, 'URL')}
                 >
-                  {copied === 'URL' ? <Check className="h-3 w-3 text-green-500" /> : <Copy className="h-3 w-3" />}
+                  {copied === 'URL' ? <Check className="h-3 w-3 text-success" /> : <Copy className="h-3 w-3" />}
                 </Button>
               </div>
             </div>
@@ -131,7 +131,7 @@ export function McpSettingsCard() {
                   className="absolute top-1.5 right-1.5 h-6 w-6"
                   onClick={() => handleCopy(claudeDesktopConfig, 'Desktop config')}
                 >
-                  {copied === 'Desktop config' ? <Check className="h-3 w-3 text-green-500" /> : <Copy className="h-3 w-3" />}
+                  {copied === 'Desktop config' ? <Check className="h-3 w-3 text-success" /> : <Copy className="h-3 w-3" />}
                 </Button>
               </div>
             </div>
@@ -150,7 +150,7 @@ export function McpSettingsCard() {
                   className="absolute top-1.5 right-1.5 h-6 w-6"
                   onClick={() => handleCopy(claudeCodeConfig, 'Code config')}
                 >
-                  {copied === 'Code config' ? <Check className="h-3 w-3 text-green-500" /> : <Copy className="h-3 w-3" />}
+                  {copied === 'Code config' ? <Check className="h-3 w-3 text-success" /> : <Copy className="h-3 w-3" />}
                 </Button>
               </div>
             </div>

@@ -124,7 +124,7 @@ function Connected({ status }: { status: CloudStatus }) {
         <span className="font-medium">{status.email}</span>
         <span className="text-muted-foreground">· {status.deviceName}</span>
         {plan && (
-          <Badge variant="outline" className={cn('text-[10px]', plan.active ? 'text-success border-success/40' : 'text-warning border-warning/40')}>
+          <Badge variant="outline" className={cn('text-[10px]', plan.active ? 'text-muted-foreground border-border' : 'text-warning border-warning/40')}>
             {plan.plan}{plan.active ? '' : ' · inactive'}
           </Badge>
         )}

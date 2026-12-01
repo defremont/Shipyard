@@ -319,7 +319,7 @@ export function GlobalSearch() {
             <FolderOpen className="h-4 w-4 shrink-0 text-muted-foreground" />
             <span className="min-w-0 flex-1 truncate"><Highlight text={project.name} matcher={matcher} /></span>
             {project.techStack?.length > 0 && (
-              <span className="max-w-[160px] truncate text-[11px] text-muted-foreground/60">{project.techStack.slice(0, 3).join(', ')}</span>
+              <span className="max-w-[160px] truncate text-[11px] text-subtle-foreground">{project.techStack.slice(0, 3).join(', ')}</span>
             )}
             {project.id === activeTabId && <span className="shrink-0 text-[11px] text-muted-foreground">open</span>}
           </>))}
@@ -337,7 +337,7 @@ export function GlobalSearch() {
             return row(`task-${i}-${task.id}`, <>
               <priority.icon className={cn('h-4 w-4 shrink-0', priority.color)} />
               {task.number != null && (
-                <span className="shrink-0 font-mono text-[11px] tabular-nums text-muted-foreground/70">#{task.number}</span>
+                <span className="shrink-0 font-mono text-[11px] tabular-nums text-subtle-foreground">#{task.number}</span>
               )}
               <span className={cn('min-w-0 flex-1 truncate', task.status === 'done' && 'text-muted-foreground')}>
                 <Highlight text={task.title} matcher={matcher} />
@@ -370,7 +370,7 @@ export function GlobalSearch() {
             return row(`file-${i}-${file.path}`, <>
               <FileIcon name={file.name} extension={file.extension} type={file.type} className="shrink-0" />
               <span className="shrink-0 truncate"><Highlight text={file.name} matcher={matcher} /></span>
-              <span className="min-w-0 flex-1 truncate text-[11px] text-muted-foreground/60" title={file.path}>{dir}</span>
+              <span className="min-w-0 flex-1 truncate text-[11px] text-subtle-foreground" title={file.path}>{dir}</span>
               <span className="max-w-[120px] shrink-0 truncate text-[11px] text-muted-foreground">{file.projectName}</span>
             </>)
           })}
@@ -405,12 +405,12 @@ export function GlobalSearch() {
           >
             {tab.label}
             {counts[tab.id] !== undefined && trimmedQuery && (
-              <span className="ml-1.5 tabular-nums text-muted-foreground/70">{counts[tab.id]}</span>
+              <span className="ml-1.5 tabular-nums text-subtle-foreground">{counts[tab.id]}</span>
             )}
           </button>
         ))}
         {activeProject && (
-          <span className="ml-auto truncate text-[11px] text-muted-foreground/60">
+          <span className="ml-auto truncate text-[11px] text-subtle-foreground">
             {activeProject.category || activeProject.name} first
           </span>
         )}

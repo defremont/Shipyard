@@ -186,7 +186,7 @@ export function LogsPage() {
           <div className="divide-y divide-border/50">
             {[...grouped.entries()].map(([dateLabel, dateLogs]) => (
               <div key={dateLabel}>
-                <div className="sticky top-0 bg-background/95 backdrop-blur px-6 py-1.5 text-[11px] font-medium text-muted-foreground/60 uppercase tracking-wide border-b border-border/30 z-10">
+                <div className="sticky top-0 bg-background/95 backdrop-blur px-6 py-1.5 text-[11px] font-medium text-subtle-foreground uppercase tracking-wide border-b border-border/30 z-10">
                   {dateLabel}
                 </div>
                 {dateLogs.map(log => {
@@ -214,7 +214,7 @@ export function LogsPage() {
                       {/* Content */}
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2">
-                          <span className="text-[11px] text-muted-foreground/50 font-mono shrink-0">
+                          <span className="text-[11px] text-subtle-foreground font-mono shrink-0">
                             {formatTime(log.timestamp)}
                           </span>
                           <span className={cn('flex items-center gap-1 text-[11px] shrink-0', cat.color)}>
@@ -222,7 +222,7 @@ export function LogsPage() {
                             {cat.label}
                           </span>
                           {log.projectId && (
-                            <span className="text-[11px] text-muted-foreground/40 truncate">
+                            <span className="text-[11px] text-subtle-foreground truncate">
                               {log.projectId}
                             </span>
                           )}
@@ -239,7 +239,7 @@ export function LogsPage() {
                           </pre>
                         )}
                         {log.details && !isExpanded && (
-                          <span className="text-[10px] text-muted-foreground/40 mt-0.5 block">
+                          <span className="text-[10px] text-subtle-foreground mt-0.5 block">
                             Click to expand details
                           </span>
                         )}

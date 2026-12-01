@@ -64,7 +64,7 @@ export function AiResolveDialog({ task, open, onOpenChange, onRun }: AiResolveDi
             placeholder={'e.g. "Use option B", "Skip the migration" — passed to the agent for this run only'}
             className="min-h-[90px] text-xs resize-none"
           />
-          <p className="text-[11px] text-muted-foreground/70">
+          <p className="text-[11px] text-subtle-foreground">
             Ctrl+Enter to run · Tip: Shift-click to run without this dialog
           </p>
         </div>

@@ -55,7 +55,7 @@ export function TerminalTitleSettingsCard() {
           </div>
           <div className={cn('relative h-5 w-9 shrink-0 rounded-full transition-colors', enabled ? 'bg-primary' : 'bg-muted')}>
             <div className={cn(
-              'absolute top-0.5 h-4 w-4 rounded-full bg-white transition-transform',
+              'absolute top-0.5 h-4 w-4 rounded-full bg-background transition-transform',
               enabled ? 'translate-x-4' : 'translate-x-0.5'
             )} />
           </div>

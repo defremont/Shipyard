@@ -60,7 +60,7 @@ export function ExternalLinkEditor({ project }: ExternalLinkEditorProps) {
               href={project.externalLink}
               target="_blank"
               rel="noopener noreferrer"
-              className="text-muted-foreground/60 hover:text-foreground transition-colors"
+              className="text-subtle-foreground hover:text-foreground transition-colors"
             >
               <Link2 className="h-3.5 w-3.5" />
             </a>

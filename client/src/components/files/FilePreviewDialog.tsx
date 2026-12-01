@@ -70,7 +70,7 @@ export function FilePreviewDialog({ projectId, filePath, onClose }: FilePreviewD
     if (error) {
       return (
         <div className="flex flex-col items-center justify-center h-full gap-2 text-muted-foreground">
-          <AlertTriangle className="h-8 w-8 text-red-400" />
+          <AlertTriangle className="h-8 w-8 text-destructive" />
           <p className="text-sm">Failed to load file</p>
           <p className="text-xs">{(error as Error).message}</p>
         </div>
@@ -82,7 +82,7 @@ export function FilePreviewDialog({ projectId, filePath, onClose }: FilePreviewD
     if (data.mimeHint === 'too-large') {
       return (
         <div className="flex flex-col items-center justify-center h-full gap-2 text-muted-foreground">
-          <AlertTriangle className="h-8 w-8 text-yellow-400" />
+          <AlertTriangle className="h-8 w-8 text-warning" />
           <p className="text-sm">File too large to preview</p>
           <p className="text-xs">{formatSize(data.size)}</p>
         </div>

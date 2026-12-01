@@ -297,19 +297,19 @@ export function CsvReviewDialog({ open, onOpenChange, diff, projectId }: CsvRevi
               <span className="flex items-center gap-3 mt-1">
                 {diff.modified.length > 0 && (
                   <span className="flex items-center gap-1">
-                    <span className="w-2 h-2 rounded-full bg-amber-500" />
+                    <span className="w-2 h-2 rounded-full bg-warning" />
                     {diff.modified.length} modified
                   </span>
                 )}
                 {diff.added.length > 0 && (
                   <span className="flex items-center gap-1">
-                    <span className="w-2 h-2 rounded-full bg-emerald-500" />
+                    <span className="w-2 h-2 rounded-full bg-success" />
                     {diff.added.length} new
                   </span>
                 )}
                 {diff.removed.length > 0 && (
                   <span className="flex items-center gap-1">
-                    <span className="w-2 h-2 rounded-full bg-red-500" />
+                    <span className="w-2 h-2 rounded-full bg-destructive" />
                     {diff.removed.length} removed
                   </span>
                 )}
@@ -326,7 +326,7 @@ export function CsvReviewDialog({ open, onOpenChange, diff, projectId }: CsvRevi
         {isEmpty ? (
           <div className="flex-1 flex items-center justify-center p-12">
             <div className="text-center space-y-2">
-              <CheckCircle2 className="h-10 w-10 text-emerald-500 mx-auto" />
+              <CheckCircle2 className="h-10 w-10 text-success mx-auto" />
               <p className="text-sm text-muted-foreground">Everything is up to date.</p>
             </div>
           </div>
@@ -342,7 +342,7 @@ export function CsvReviewDialog({ open, onOpenChange, diff, projectId }: CsvRevi
                     indeterminate={someModifiedChecked && !allModifiedChecked}
                     onChange={v => toggleAllModified(v)}
                   />
-                  <Edit3 className="h-4 w-4 text-amber-500" />
+                  <Edit3 className="h-4 w-4 text-warning" />
                   <h3 className="text-sm font-semibold">Modified</h3>
                   <Badge variant="secondary" className="text-xs">{diff.modified.length}</Badge>
                 </div>
@@ -353,7 +353,7 @@ export function CsvReviewDialog({ open, onOpenChange, diff, projectId }: CsvRevi
                     return (
                       <div key={mod.id} className="border rounded-lg bg-card">
                         {/* Task header */}
-                        <div className="flex items-center gap-3 px-4 py-3 border-b bg-amber-500/5">
+                        <div className="flex items-center gap-3 px-4 py-3 border-b bg-warning/5">
                           <Checkbox
                             checked={taskChecked}
                             indeterminate={taskIndet}
@@ -383,7 +383,7 @@ export function CsvReviewDialog({ open, onOpenChange, diff, projectId }: CsvRevi
                                   <div className="flex items-center gap-2 flex-wrap">
                                     <span className={cn(
                                       'text-xs px-2 py-0.5 rounded max-w-[280px] truncate',
-                                      'bg-red-500/10 text-red-400 line-through'
+                                      'bg-destructive/10 text-destructive line-through'
                                     )}>
                                       {change.oldValue || '(empty)'}
                                     </span>
@@ -420,7 +420,7 @@ export function CsvReviewDialog({ open, onOpenChange, diff, projectId }: CsvRevi
                     indeterminate={someAddedChecked && !allAddedChecked}
                     onChange={v => toggleAllAdded(v)}
                   />
-                  <Plus className="h-4 w-4 text-emerald-500" />
+                  <Plus className="h-4 w-4 text-success" />
                   <h3 className="text-sm font-semibold">New Tasks</h3>
                   <Badge variant="secondary" className="text-xs">{diff.added.length}</Badge>
                 </div>
@@ -431,7 +431,7 @@ export function CsvReviewDialog({ open, onOpenChange, diff, projectId }: CsvRevi
                     return (
                       <div key={idx} className={cn(
                         'border rounded-lg bg-card',
-                        checked ? 'border-emerald-500/30' : 'opacity-50'
+                        checked ? 'border-success/30' : 'opacity-50'
                       )}>
                         <div className="px-4 py-3 space-y-2">
                           <div className="flex items-start gap-3">
@@ -496,14 +496,14 @@ export function CsvReviewDialog({ open, onOpenChange, diff, projectId }: CsvRevi
                     indeterminate={someRemovedChecked && !allRemovedChecked}
                     onChange={v => toggleAllRemoved(v)}
                   />
-                  <Trash2 className="h-4 w-4 text-red-500" />
+                  <Trash2 className="h-4 w-4 text-destructive" />
                   <h3 className="text-sm font-semibold">Removed</h3>
                   <Badge variant="secondary" className="text-xs">{diff.removed.length}</Badge>
                 </div>
-                <div className="p-3 rounded-lg border border-red-500/20 bg-red-500/5 mb-3">
+                <div className="p-3 rounded-lg border border-destructive/20 bg-destructive/5 mb-3">
                   <div className="flex items-start gap-2">
-                    <AlertTriangle className="h-4 w-4 text-red-400 mt-0.5 shrink-0" />
-                    <p className="text-xs text-red-400">
+                    <AlertTriangle className="h-4 w-4 text-destructive mt-0.5 shrink-0" />
+                    <p className="text-xs text-destructive">
                       These tasks exist in the system but are missing from the CSV. Select to delete them.
                       Removed tasks are <strong>not selected by default</strong> for safety.
                     </p>
@@ -515,7 +515,7 @@ export function CsvReviewDialog({ open, onOpenChange, diff, projectId }: CsvRevi
                     return (
                       <div key={task.id} className={cn(
                         'flex items-start gap-3 px-4 py-3 border rounded-lg bg-card',
-                        checked && 'border-red-500/30 bg-red-500/5'
+                        checked && 'border-destructive/30 bg-destructive/5'
                       )}>
                         <Checkbox
                           checked={checked}

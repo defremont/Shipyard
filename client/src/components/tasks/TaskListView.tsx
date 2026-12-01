@@ -88,19 +88,16 @@ const TaskRow = memo(function TaskRow({ task, projectName, projectPath, showProj
         {task.status === 'done' ? (
           <Check className="h-3.5 w-3.5 text-success" />
         ) : (
-          <Circle className="h-3.5 w-3.5 text-muted-foreground/60" />
+          <Circle className="h-3.5 w-3.5 text-subtle-foreground" />
         )}
         {task.needsReview && (
-          <span className="absolute -top-1 -right-1 flex h-2 w-2">
-            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary/70" />
-            <span className="relative inline-flex rounded-full h-2 w-2 bg-primary" />
-          </span>
+          <span className="absolute -right-1 -top-1 h-1.5 w-1.5 rounded-full bg-foreground/70" />
         )}
       </button>
 
       <PriorityIcon className={cn('h-3 w-3 shrink-0', priority.color)} />
 
-      <span className="text-[10px] text-muted-foreground/50 font-mono shrink-0 select-all">#{task.number || '?'}</span>
+      <span className="text-[10px] text-subtle-foreground font-mono shrink-0 select-all">#{task.number || '?'}</span>
 
       <span
         className={cn('text-sm flex-1 truncate cursor-pointer hover:text-primary transition-colors', task.status === 'done' && 'text-muted-foreground')}
@@ -160,7 +157,7 @@ const TaskRow = memo(function TaskRow({ task, projectName, projectPath, showProj
         ) : <span className="text-[10px] text-muted-foreground shrink-0 w-12 text-right">{age}</span>
       )}
 
-      <div className="hidden group-hover:flex items-center gap-0.5 absolute right-2 top-1/2 -translate-y-1/2 bg-card rounded-md shadow-sm border px-0.5 py-0.5 z-10">
+      <div className="flex pointer-events-none opacity-0 transition-opacity group-hover:pointer-events-auto group-hover:opacity-100 focus-within:pointer-events-auto focus-within:opacity-100 items-center gap-0.5 absolute right-2 top-1/2 -translate-y-1/2 bg-popover rounded-md border px-0.5 py-0.5 z-10">
         <Tooltip>
           <TooltipTrigger asChild>
             <Button variant="ghost" size="icon" className="h-6 w-6" onClick={handleCopyPrompt}><Copy className="h-3 w-3" /></Button>
@@ -288,7 +285,7 @@ export function TaskListView({ tasks, projectName, projectPath, showProjectBadge
               </div>
             )}
             {!collapsed.has(section.key) && section.tasks.length === 0 && (
-              <div className="text-xs text-muted-foreground/50 py-3 text-center">No tasks</div>
+              <div className="text-xs text-subtle-foreground py-3 text-center">No tasks</div>
             )}
           </div>
         )

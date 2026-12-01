@@ -202,12 +202,12 @@ export function TaskEditor({ projectId, task, milestoneId, open, onOpenChange }:
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[560px] max-h-[85vh] flex flex-col gap-0 p-0">
+      <DialogContent className="sm:max-w-[640px] max-h-[88vh] flex flex-col gap-0 p-0">
         <DialogHeader className="shrink-0 px-6 pt-6 pb-4">
           <DialogTitle className="flex items-center gap-2">
             {task ? 'Edit Task' : 'New Task'}
             {task && (
-              <span className="text-xs text-muted-foreground/60 font-mono font-normal">
+              <span className="text-xs text-subtle-foreground font-mono font-normal">
                 #{task.number || '?'}
               </span>
             )}
@@ -430,7 +430,7 @@ export function TaskEditor({ projectId, task, milestoneId, open, onOpenChange }:
             <span />
           )}
           <div className="flex items-center gap-2">
-            <kbd className="hidden sm:inline text-[10px] text-muted-foreground/70 mr-1">Ctrl+Enter</kbd>
+            <kbd className="hidden sm:inline text-[10px] text-subtle-foreground mr-1">Ctrl+Enter</kbd>
             <Button variant="outline" onClick={() => onOpenChange(false)} disabled={saving}>
               Cancel
             </Button>

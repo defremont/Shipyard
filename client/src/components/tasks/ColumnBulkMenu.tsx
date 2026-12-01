@@ -96,7 +96,7 @@ export function ColumnBulkMenu({ projectId, scope, scopeLabel, tasks }: Props) {
             <PopoverTrigger asChild>
               <button
                 className={cn(
-                  'text-muted-foreground/40 hover:text-foreground transition-colors',
+                  'text-subtle-foreground hover:text-foreground transition-colors',
                   busy && 'opacity-50 cursor-not-allowed',
                 )}
                 disabled={busy}
@@ -108,10 +108,10 @@ export function ColumnBulkMenu({ projectId, scope, scopeLabel, tasks }: Props) {
           <TooltipContent>Bulk actions</TooltipContent>
         </Tooltip>
         <PopoverContent align="end" className="w-56 p-1">
-          <div className="px-2 py-1.5 text-[10px] uppercase tracking-wider text-muted-foreground/70 font-medium">
+          <div className="px-2 py-1.5 text-[10px] uppercase tracking-wider text-subtle-foreground font-medium">
             {tasks.length} {scopeLabel} task{tasks.length === 1 ? '' : 's'}
           </div>
-          <div className="px-2 py-1 text-[10px] uppercase tracking-wider text-muted-foreground/50">
+          <div className="px-2 py-1 text-[10px] uppercase tracking-wider text-subtle-foreground">
             Move all to
           </div>
           {moveOptions.map(opt => (

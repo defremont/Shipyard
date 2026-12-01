@@ -178,7 +178,7 @@ export function TaskViewer({ task: taskProp, projectName, projectPath, open, onO
       {task.prompt && (
         <div>
           <label className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Details</label>
-          <pre className="mt-1.5 text-xs font-mono bg-muted/50 rounded-md p-3 whitespace-pre-wrap max-h-40 overflow-y-auto">{task.prompt}</pre>
+          <pre className="mt-1.5 text-xs font-mono bg-muted/50 rounded-md p-3 whitespace-pre-wrap max-h-64 overflow-y-auto">{task.prompt}</pre>
         </div>
       )}
 
@@ -186,7 +186,7 @@ export function TaskViewer({ task: taskProp, projectName, projectPath, open, onO
         <div>
           <label className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Private context</label>
           <p className="mt-0.5 text-xs text-muted-foreground">Stays in Shipyard. Never sent to Trello, ClickUp or Sheets.</p>
-          <pre className="mt-1.5 text-xs font-mono bg-muted/50 rounded-md p-3 whitespace-pre-wrap max-h-40 overflow-y-auto">{task.context}</pre>
+          <pre className="mt-1.5 text-xs font-mono bg-muted/50 rounded-md p-3 whitespace-pre-wrap max-h-64 overflow-y-auto">{task.context}</pre>
         </div>
       )}
 
@@ -238,14 +238,14 @@ export function TaskViewer({ task: taskProp, projectName, projectPath, open, onO
       <div className="flex items-center gap-3 pt-2 border-t">
         <label className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Agent</label>
         <AgentSelect value={task.agent} onChange={handleAgentChange} />
-        <span className="text-[11px] text-muted-foreground/70">Runs this task when you pick Run with AI.</span>
+        <span className="text-[11px] text-subtle-foreground">Runs this task when you pick Run with AI.</span>
       </div>
 
       {task.worktreeBranch && (
         <div className="flex items-center gap-2 text-[11px] text-muted-foreground pt-2 border-t">
           <GitBranch className="h-3.5 w-3.5 shrink-0" />
           <span className="font-mono truncate" title={task.worktreePath}>{task.worktreeBranch}</span>
-          <span className="text-muted-foreground/70 shrink-0">worktree</span>
+          <span className="text-subtle-foreground shrink-0">worktree</span>
         </div>
       )}
 
@@ -262,8 +262,8 @@ export function TaskViewer({ task: taskProp, projectName, projectPath, open, onO
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         className={cn(
-          'max-h-[85vh] flex flex-col transition-[max-width] duration-200',
-          showReview && tab === 'review' ? 'sm:max-w-[860px]' : 'sm:max-w-[550px]'
+          'max-h-[88vh] flex flex-col',
+          showReview && tab === 'review' ? 'sm:max-w-[920px]' : 'sm:max-w-[680px]'
         )}
       >
         <DialogHeader className="shrink-0">
@@ -280,7 +280,7 @@ export function TaskViewer({ task: taskProp, projectName, projectPath, open, onO
                 {task.effort && (
                   <Badge variant="outline" className="text-[10px]">{task.effort} pts effort</Badge>
                 )}
-                <span className="text-[10px] text-muted-foreground/60 font-mono select-all ml-auto">#{task.number || '?'}</span>
+                <span className="text-[10px] text-subtle-foreground font-mono select-all ml-auto">#{task.number || '?'}</span>
               </div>
             </div>
           </div>

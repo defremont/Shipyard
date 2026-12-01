@@ -44,7 +44,7 @@ export function ProjectCard({ project, taskCounts }: ProjectCardProps) {
   return (
     <ProjectContextMenu project={project}>
     <div
-      className="rounded-lg border bg-card px-3 py-2.5 cursor-pointer hover:border-primary/40 transition-all group space-y-1.5"
+      className="rounded-lg border bg-card px-3 py-2.5 cursor-pointer hover:border-muted-foreground/30 transition-colors group space-y-1.5"
       onClick={() => openTab(project.id)}
     >
       {/* Name + star + tasks */}
@@ -78,7 +78,7 @@ export function ProjectCard({ project, taskCounts }: ProjectCardProps) {
       </div>
 
       {/* Git + time in one line */}
-      <div className="flex items-center gap-1.5 text-[10px] text-muted-foreground/50">
+      <div className="flex items-center gap-1.5 text-[10px] text-subtle-foreground">
         {project.isGitRepo && project.gitBranch && (
           <>
             <GitBranch className="h-2.5 w-2.5 shrink-0" />
@@ -109,12 +109,12 @@ export function ProjectCard({ project, taskCounts }: ProjectCardProps) {
       {project.techStack.length > 0 && (
         <div className="flex flex-wrap gap-1">
           {project.techStack.slice(0, 4).map(tech => (
-            <span key={tech} className="text-[9px] text-muted-foreground/40 bg-muted/50 px-1.5 py-0 rounded">
+            <span key={tech} className="text-[10px] text-subtle-foreground bg-muted/50 px-1.5 py-0 rounded">
               {tech}
             </span>
           ))}
           {project.techStack.length > 4 && (
-            <span className="text-[9px] text-muted-foreground/30">+{project.techStack.length - 4}</span>
+            <span className="text-[10px] text-muted-foreground/30">+{project.techStack.length - 4}</span>
           )}
         </div>
       )}
@@ -131,7 +131,7 @@ export function ProjectCard({ project, taskCounts }: ProjectCardProps) {
         </Tooltip>
         <Tooltip>
           <TooltipTrigger asChild>
-            <Button variant="ghost" size="icon" className="h-5 w-5 text-muted-foreground hover:text-success" onClick={e => runAction(e, () => launchDev(project))}>
+            <Button variant="ghost" size="icon" className="h-5 w-5 text-muted-foreground hover:text-foreground" onClick={e => runAction(e, () => launchDev(project))}>
               <Play className="h-2.5 w-2.5" />
             </Button>
           </TooltipTrigger>

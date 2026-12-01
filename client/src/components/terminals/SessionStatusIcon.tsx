@@ -17,11 +17,11 @@ export function SessionStatusIcon({ status, className }: { status: SessionStatus
     case 'busy':
       return (
         <span className={cn(size, 'flex items-center justify-center')} aria-label="Working">
-          <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-muted-foreground" />
+          <span className="h-1.5 w-1.5 anim-breathe rounded-full bg-muted-foreground" />
         </span>
       )
     case 'idle':
-      return <Circle className={cn(size, 'scale-[0.6] text-muted-foreground/50')} aria-label="Idle" />
+      return <Circle className={cn(size, 'scale-[0.6] text-subtle-foreground')} aria-label="Idle" />
     case 'exited':
       return <Circle className={cn(size, 'scale-[0.6] text-muted-foreground/25')} aria-label="Exited" />
     default:

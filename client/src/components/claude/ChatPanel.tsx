@@ -123,7 +123,7 @@ export function ChatPanel({ projectId, expanded = false }: ChatPanelProps) {
           Claude AI
         </button>
         <div className="flex items-center gap-1">
-          <span className="text-[9px] font-medium text-muted-foreground/60">{status?.configured ? 'API' : 'CLI'}</span>
+          <span className="text-[10px] font-medium text-subtle-foreground">{status?.configured ? 'API' : 'CLI'}</span>
           <div className="h-1.5 w-1.5 rounded-full bg-success" title={status?.cliAvailable ? 'Claude CLI — runs on your subscription' : 'API connected'} />
           {messages.length > 0 && (
             <button onClick={clearChat} className="text-muted-foreground hover:text-foreground p-0.5" title="Clear chat">

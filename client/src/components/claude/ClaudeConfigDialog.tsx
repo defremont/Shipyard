@@ -118,7 +118,7 @@ export function ClaudeConfigDialog({ open, onOpenChange }: ClaudeConfigDialogPro
               >
                 {testStatus === 'testing' && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
                 {testStatus === 'ok' && <Check className="h-3.5 w-3.5 text-success" />}
-                {testStatus === 'error' && <X className="h-3.5 w-3.5 text-red-500" />}
+                {testStatus === 'error' && <X className="h-3.5 w-3.5 text-destructive" />}
                 Test
               </Button>
             </div>

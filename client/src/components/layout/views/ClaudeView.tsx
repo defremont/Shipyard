@@ -46,8 +46,8 @@ export function ClaudeView() {
               variant="outline"
               title={cliActive ? 'Active — runs on your Claude subscription (no API credits)' : 'CLI available'}
               className={cliActive
-                ? 'text-[9px] px-1.5 py-0 h-4 gap-1 bg-success/10 border-success/30 text-success'
-                : 'text-[9px] px-1.5 py-0 h-4 gap-1 text-muted-foreground'}
+                ? 'text-[10px] px-1.5 py-0 h-4 gap-1 bg-muted text-muted-foreground'
+                : 'text-[10px] px-1.5 py-0 h-4 gap-1 text-muted-foreground'}
             >
               <Terminal className="h-2.5 w-2.5" />
               CLI
@@ -58,8 +58,8 @@ export function ClaudeView() {
               variant="outline"
               title={cliActive ? 'API key configured — fallback only' : 'Active — pay-per-use API key'}
               className={!cliActive
-                ? 'text-[9px] px-1.5 py-0 h-4 gap-1 bg-primary/10 border-primary/30 text-primary'
-                : 'text-[9px] px-1.5 py-0 h-4 gap-1 text-muted-foreground'}
+                ? 'text-[10px] px-1.5 py-0 h-4 gap-1 bg-primary/10 border-primary/30 text-primary'
+                : 'text-[10px] px-1.5 py-0 h-4 gap-1 text-muted-foreground'}
             >
               <Check className="h-2.5 w-2.5" />
               API
@@ -121,7 +121,7 @@ export function ClaudeView() {
             )}
           </>
         ) : (
-          <p className="text-xs text-muted-foreground/70 text-center py-8">
+          <p className="text-xs text-subtle-foreground text-center py-8">
             Open a project to launch terminals, run AI, and chat with Claude using its context.
           </p>
         )}

@@ -81,7 +81,7 @@ export function ResumeConversations({ conversations, projectNames, onBeforeResum
                 </>
               )}
               <span className="truncate text-foreground">{label}</span>
-              <span className="ml-auto shrink-0 flex items-center gap-2 text-muted-foreground/60">
+              <span className="ml-auto shrink-0 flex items-center gap-2 text-subtle-foreground">
                 {conversation.open && <span>open at close</span>}
                 <time dateTime={conversation.updatedAt}>{shortAgo(at, now)}</time>
               </span>

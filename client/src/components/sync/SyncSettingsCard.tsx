@@ -77,8 +77,8 @@ function ProviderCard({
     )}>
       <div className={cn(
         'h-9 w-9 rounded-md flex items-center justify-center shrink-0',
-        isConnected ? 'bg-emerald-500/10 text-emerald-500' :
-        isExport ? 'bg-blue-500/10 text-blue-500' :
+        isConnected ? 'bg-success/10 text-success' :
+        isExport ? 'bg-accent text-foreground' :
         'bg-muted text-muted-foreground'
       )}>
         <Icon className="h-4.5 w-4.5" />
@@ -87,7 +87,7 @@ function ProviderCard({
         <div className="flex items-center gap-2 flex-wrap">
           <span className="text-sm font-medium">{def.name}</span>
           {isGlobalProvider && isConnected && (
-            <Badge variant="outline" className="text-[10px] px-1.5 py-0 text-emerald-500 border-emerald-500/30">
+            <Badge variant="outline" className="text-[10px] px-1.5 py-0 text-success border-success/30">
               <CheckCircle2 className="h-2.5 w-2.5 mr-0.5" />
               connected
             </Badge>
@@ -98,7 +98,7 @@ function ProviderCard({
             </Badge>
           )}
           {isExport && !isComingSoon && (
-            <Badge variant="outline" className="text-[10px] px-1.5 py-0 text-blue-500 border-blue-500/30">
+            <Badge variant="outline" className="text-[10px] px-1.5 py-0 text-foreground border-border">
               Export
             </Badge>
           )}
@@ -116,12 +116,12 @@ function ProviderCard({
         </div>
         <p className="text-[11px] text-muted-foreground mt-0.5">{def.description}</p>
         {isGlobalProvider && !isComingSoon && (
-          <p className="text-[10px] text-muted-foreground/60 mt-1">
+          <p className="text-[10px] text-subtle-foreground mt-1">
             Credentials entered here apply to every project. Enable per-project from the project's Sync menu.
           </p>
         )}
         {!isGlobalProvider && !isComingSoon && !isExport && (
-          <p className="text-[10px] text-muted-foreground/60 mt-1">
+          <p className="text-[10px] text-subtle-foreground mt-1">
             Configure per-project in each project's workspace
           </p>
         )}

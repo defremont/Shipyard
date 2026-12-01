@@ -59,10 +59,10 @@ const ProjectTab = memo(function ProjectTab({ tabId, project, status, sessionCou
       className={cn(
         'app-no-drag group relative flex h-7 min-w-0 max-w-[160px] basis-0 flex-1 items-center overflow-hidden transition-colors cursor-grab active:cursor-grabbing',
         isActive
-          ? 'bg-background text-foreground shadow-sm ring-1 ring-border/80'
+          ? 'bg-background text-foreground ring-1 ring-border/80'
           : 'text-muted-foreground hover:bg-background/60 hover:text-foreground',
         isDragging && 'opacity-40',
-        isDragOver && 'ring-2 ring-primary ring-inset'
+        isDragOver && 'ring-1 ring-muted-foreground ring-inset'
       )}
     >
       <button
@@ -77,7 +77,7 @@ const ProjectTab = memo(function ProjectTab({ tabId, project, status, sessionCou
         {status !== 'none' && status !== 'exited' && <SessionStatusIcon status={status} className="mr-1.5" />}
         <span className="min-w-0 truncate">{label}</span>
         {sessionCount > 1 && (
-          <span className="ml-1.5 shrink-0 text-[9px] tabular-nums text-muted-foreground/60">{sessionCount}</span>
+          <span className="ml-1.5 shrink-0 text-[10px] tabular-nums text-subtle-foreground">{sessionCount}</span>
         )}
       </button>
       <span className="ml-auto flex h-full shrink-0 items-center gap-0.5 pr-1">
@@ -166,7 +166,7 @@ export function TabBar({ embedded = false }: { embedded?: boolean }) {
       'flex items-center gap-1 overflow-hidden',
       embedded
         ? 'h-full min-w-0 flex-1'
-        : 'h-9 shrink-0 border-b bg-card/70 px-1 backdrop-blur-sm'
+        : 'h-9 shrink-0 border-b bg-card px-1'
     )}>
       <button
         aria-label="Home"
@@ -174,7 +174,7 @@ export function TabBar({ embedded = false }: { embedded?: boolean }) {
         className={cn(
           'app-no-drag flex h-7 w-7 shrink-0 items-center justify-center rounded transition-colors',
           isHome
-            ? 'bg-background text-foreground shadow-sm ring-1 ring-border/80'
+            ? 'bg-background text-foreground ring-1 ring-border/80'
             : 'text-muted-foreground hover:bg-background/60 hover:text-foreground'
         )}
         onClick={() => navigate('/')}

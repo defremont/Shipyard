@@ -22,7 +22,7 @@ const priorityConfig: Record<string, { icon: typeof AlertTriangle; color: string
   urgent: { icon: AlertTriangle, color: 'text-destructive' },
   high: { icon: ArrowUp, color: 'text-warning' },
   medium: { icon: Minus, color: 'text-muted-foreground' },
-  low: { icon: ArrowDownIcon, color: 'text-muted-foreground/60' },
+  low: { icon: ArrowDownIcon, color: 'text-subtle-foreground' },
 }
 
 export function SearchView() {
@@ -99,33 +99,33 @@ export function SearchView() {
             value={query}
             onChange={e => setQuery(e.target.value)}
             placeholder="Search projects, tasks, files..."
-            className="flex-1 bg-transparent text-[12px] outline-none placeholder:text-muted-foreground/50"
+            className="flex-1 bg-transparent text-[12px] outline-none placeholder:text-subtle-foreground"
             autoComplete="off"
             spellCheck={false}
           />
           {searching && <Loader2 className="h-3 w-3 animate-spin text-muted-foreground shrink-0" />}
         </div>
-        <p className="text-[10px] text-muted-foreground/40 mt-1.5 px-1">
-          Tip: <kbd className="px-1 rounded bg-muted text-[9px] font-mono">Ctrl+K</kbd> for full search
+        <p className="text-[10px] text-subtle-foreground mt-1.5 px-1">
+          Tip: <kbd className="px-1 rounded bg-muted text-[10px] font-mono">Ctrl+K</kbd> for full search
         </p>
       </div>
 
       <div className="flex-1 overflow-y-auto scrollbar-dark min-h-0 px-1 pb-2">
         {!query && (
-          <div className="text-xs text-muted-foreground/60 text-center py-8">
+          <div className="text-xs text-subtle-foreground text-center py-8">
             Start typing to search
           </div>
         )}
 
         {query && total === 0 && !searching && (
-          <div className="text-xs text-muted-foreground/60 text-center py-8">
+          <div className="text-xs text-subtle-foreground text-center py-8">
             No results
           </div>
         )}
 
         {filteredProjects.length > 0 && (
           <div className="mb-2">
-            <div className="px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground/60">
+            <div className="px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-subtle-foreground">
               Projects · {filteredProjects.length}
             </div>
             {filteredProjects.map(p => (
@@ -137,7 +137,7 @@ export function SearchView() {
                 <FolderOpen className="h-3.5 w-3.5 shrink-0" />
                 <span className="truncate flex-1">{p.name}</span>
                 {p.gitBranch && (
-                  <span className="text-[9px] font-mono text-muted-foreground/50 truncate max-w-[80px]">{p.gitBranch}</span>
+                  <span className="text-[10px] font-mono text-subtle-foreground truncate max-w-[80px]">{p.gitBranch}</span>
                 )}
               </button>
             ))}
@@ -146,7 +146,7 @@ export function SearchView() {
 
         {filteredTasks.length > 0 && (
           <div className="mb-2">
-            <div className="px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground/60">
+            <div className="px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-subtle-foreground">
               Tasks · {filteredTasks.length}
             </div>
             {filteredTasks.map(task => {
@@ -163,10 +163,10 @@ export function SearchView() {
                 >
                   <PriorityIcon className={cn('h-3.5 w-3.5 shrink-0', pConfig?.color || 'text-muted-foreground')} />
                   {task.number != null && (
-                    <span className="text-[10px] font-mono tabular-nums text-muted-foreground/50 shrink-0">#{task.number}</span>
+                    <span className="text-[10px] font-mono tabular-nums text-subtle-foreground shrink-0">#{task.number}</span>
                   )}
                   <span className="truncate flex-1">{task.title}</span>
-                  <span className="text-[9px] text-muted-foreground/50 truncate max-w-[60px]">
+                  <span className="text-[10px] text-subtle-foreground truncate max-w-[60px]">
                     {projectNameMap.get(task.projectId) || ''}
                   </span>
                 </button>
@@ -177,7 +177,7 @@ export function SearchView() {
 
         {fileResults.length > 0 && (
           <div className="mb-2">
-            <div className="px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground/60">
+            <div className="px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-subtle-foreground">
               Files · {fileResults.length}
             </div>
             {fileResults.map((f, i) => (
@@ -195,9 +195,9 @@ export function SearchView() {
                 <FileIcon name={f.name} extension={f.extension} type={f.type} className="h-3.5 w-3.5 shrink-0" />
                 <div className="flex flex-col min-w-0 flex-1">
                   <span className="truncate">{f.name}</span>
-                  <span className="text-[9px] text-muted-foreground/40 truncate">{f.path}</span>
+                  <span className="text-[10px] text-subtle-foreground truncate">{f.path}</span>
                 </div>
-                <span className="text-[9px] text-muted-foreground/50 truncate max-w-[60px]">{f.projectName}</span>
+                <span className="text-[10px] text-subtle-foreground truncate max-w-[60px]">{f.projectName}</span>
               </button>
             ))}
           </div>

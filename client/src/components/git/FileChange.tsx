@@ -38,9 +38,9 @@ export function FileChange({ projectId, file, status, staged, subrepo, onOpenInE
   const { data: diffData } = useGitDiff(showDiff ? projectId : undefined, file, staged, subrepo)
 
   const statusColors: Record<string, string> = {
-    M: 'text-yellow-500',
-    A: 'text-green-500',
-    D: 'text-red-500',
+    M: 'text-warning',
+    A: 'text-success',
+    D: 'text-destructive',
     '?': 'text-muted-foreground',
   }
 
@@ -64,7 +64,7 @@ export function FileChange({ projectId, file, status, staged, subrepo, onOpenInE
 
   return (
     <div className="border rounded-md overflow-hidden">
-      <div className={cn("flex items-center gap-2 px-3 py-1.5 hover:bg-accent/50 transition-colors", isActive && 'bg-blue-500/15')}>
+      <div className={cn("flex items-center gap-2 px-3 py-1.5 hover:bg-accent/50 transition-colors", isActive && 'bg-accent')}>
         <button onClick={() => setShowDiff(!showDiff)} className="shrink-0" title="Toggle diff">
           {showDiff ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
         </button>
@@ -121,7 +121,7 @@ export function FileChange({ projectId, file, status, staged, subrepo, onOpenInE
         <Button
           variant="ghost"
           size="icon"
-          className={cn('h-6 w-6 shrink-0 text-muted-foreground/50 hover:text-red-400', status === '?' && 'hover:text-red-500')}
+          className={cn('h-6 w-6 shrink-0 text-subtle-foreground hover:text-destructive/80', status === '?' && 'hover:text-destructive')}
           title={status === '?' ? 'Delete file' : 'Discard changes'}
           onClick={() => {
             const type = staged ? 'staged' : status === '?' ? 'untracked' : 'unstaged'
@@ -143,9 +143,9 @@ export function FileChange({ projectId, file, status, staged, subrepo, onOpenInE
               <div
                 key={i}
                 className={cn(
-                  line.startsWith('+') && !line.startsWith('+++') && 'text-green-400 bg-green-500/10',
-                  line.startsWith('-') && !line.startsWith('---') && 'text-red-400 bg-red-500/10',
-                  line.startsWith('@@') && 'text-blue-400'
+                  line.startsWith('+') && !line.startsWith('+++') && 'text-success bg-success/10',
+                  line.startsWith('-') && !line.startsWith('---') && 'text-destructive bg-destructive/10',
+                  line.startsWith('@@') && 'text-foreground'
                 )}
               >
                 {line}

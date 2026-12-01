@@ -109,7 +109,7 @@ function TabContentLoader({ projectId, tab, onInit }: { projectId: string; tab: 
 
   if (error && !tab.diffMode) {
     return (
-      <div className="flex-1 flex items-center justify-center text-sm text-red-400">
+      <div className="flex-1 flex items-center justify-center text-sm text-destructive">
         Failed to load file: {(error as Error).message}
       </div>
     )
@@ -249,7 +249,7 @@ export function EditorPanel({
       <div className="flex-1 flex flex-col items-center justify-center text-muted-foreground gap-3">
         <FileCode className="h-12 w-12 opacity-20" />
         <div className="text-sm">Open a file from the Files explorer to start editing</div>
-        <div className="text-xs text-muted-foreground/60">Click any file in the tree to open it here</div>
+        <div className="text-xs text-subtle-foreground">Click any file in the tree to open it here</div>
       </div>
     )
   }
@@ -287,7 +287,7 @@ export function EditorPanel({
           )}
           {activeTab.diffMode && (
             <div className="flex items-center gap-1.5 px-2 py-1 text-xs text-muted-foreground">
-              <GitCompareArrows className="h-3.5 w-3.5 text-blue-400" />
+              <GitCompareArrows className="h-3.5 w-3.5 text-foreground" />
               <span>Diff: HEAD vs {activeTab.diffMode === 'staged' ? 'staged' : 'working tree'}</span>
             </div>
           )}
@@ -336,7 +336,7 @@ export function EditorPanel({
       {/* Unsaved changes confirmation */}
       {confirmClose && (
         <div className="absolute inset-0 bg-background/80 backdrop-blur-sm flex items-center justify-center z-50">
-          <div className="bg-card border rounded-lg p-4 max-w-sm space-y-3 shadow-lg">
+          <div className="bg-card border rounded-lg p-4 max-w-sm space-y-3 shadow-modal">
             <p className="text-sm font-medium">Unsaved changes</p>
             <p className="text-xs text-muted-foreground">
               <span className="font-mono">{tabs.find(t => t.path === confirmClose)?.name}</span> has unsaved changes. Discard them?

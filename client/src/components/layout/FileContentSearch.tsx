@@ -280,15 +280,15 @@ export function FileContentSearch() {
                     <span className="tabular-nums">{fileCount}</span> {fileCount === 1 ? 'file' : 'files'}
                     {state.partial
                       ? ' · searching the other projects…'
-                      : <span className="text-muted-foreground/60"> · {state.elapsedMs} ms</span>}
+                      : <span className="text-subtle-foreground"> · {state.elapsedMs} ms</span>}
                     {!state.partial && state.timedOut && <span className="text-warning"> · stopped after {Math.round(state.elapsedMs / 1000)} s</span>}
                     {!state.partial && state.truncated && !state.timedOut && <span> · first {fileCount} files shown, refine the search</span>}
                   </>}
         </span>
-        <span className="ml-auto shrink-0 text-muted-foreground/60">{scopeLabel}</span>
+        <span className="ml-auto shrink-0 text-subtle-foreground">{scopeLabel}</span>
         {!options.includeIgnored && (
           <button
-            className="shrink-0 text-muted-foreground/60 underline-offset-2 hover:text-foreground hover:underline"
+            className="shrink-0 text-subtle-foreground underline-offset-2 hover:text-foreground hover:underline"
             onClick={() => setOption('includeIgnored')}
             onMouseDown={e => e.preventDefault()}
             title="node_modules, dist, build, .next, vendor and git-ignored files are skipped. Alt+I includes them."
@@ -326,7 +326,7 @@ export function FileContentSearch() {
                 <ChevronRight className={cn('h-3.5 w-3.5 shrink-0 text-muted-foreground transition-transform', !isCollapsed && 'rotate-90')} />
                 <FileIcon name={result.file} extension={result.extension} type="file" className="shrink-0" />
                 <span className="shrink-0 text-[13px] font-medium">{result.file}</span>
-                <span className="min-w-0 truncate text-[11px] text-muted-foreground/60" title={result.filePath}>{dir}</span>
+                <span className="min-w-0 truncate text-[11px] text-subtle-foreground" title={result.filePath}>{dir}</span>
                 <span className="ml-auto flex shrink-0 items-center gap-2">
                   {!scopedToProject && (
                     <span className="max-w-[140px] truncate rounded bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground">
@@ -352,7 +352,7 @@ export function FileContentSearch() {
                       selectedIndex === flatIdx ? 'bg-accent text-foreground' : 'text-muted-foreground',
                     )}
                   >
-                    <span className="w-9 shrink-0 select-none text-right text-[11px] tabular-nums text-muted-foreground/50">{match.line}</span>
+                    <span className="w-9 shrink-0 select-none text-right text-[11px] tabular-nums text-subtle-foreground">{match.line}</span>
                     <span className="truncate whitespace-pre">
                       <Highlight text={match.text} matcher={matcher} />
                     </span>
@@ -365,7 +365,7 @@ export function FileContentSearch() {
       </div>
 
       <PaletteFooter hints={[['↑↓', 'navigate'], ['↵', 'open at line'], ['Esc', 'close']]}>
-        <span className="text-muted-foreground/60">Alt+C case · Alt+W word · Alt+R regex · Alt+I ignored{activeProjectId ? ' · Alt+P project' : ''}</span>
+        <span className="text-subtle-foreground">Alt+C case · Alt+W word · Alt+R regex · Alt+I ignored{activeProjectId ? ' · Alt+P project' : ''}</span>
       </PaletteFooter>
     </PaletteShell>
   )

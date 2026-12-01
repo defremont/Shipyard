@@ -34,15 +34,15 @@ export function DiffBlock({ diff }: { diff: string }) {
       {lines.map((line, i) => {
         let className = 'px-3 min-h-[20px] whitespace-pre '
         if (line.startsWith('+++') || line.startsWith('---')) {
-          className += 'text-muted-foreground/70 bg-muted/30'
+          className += 'text-subtle-foreground bg-muted/30'
         } else if (line.startsWith('+')) {
-          className += 'text-green-400 bg-green-500/10'
+          className += 'text-success bg-success/10'
         } else if (line.startsWith('-')) {
-          className += 'text-red-400 bg-red-500/10'
+          className += 'text-destructive bg-destructive/10'
         } else if (line.startsWith('@@')) {
-          className += 'text-blue-400 bg-blue-500/10'
+          className += 'text-foreground bg-accent'
         } else if (line.startsWith('diff ')) {
-          className += 'text-muted-foreground/50 bg-muted/20'
+          className += 'text-subtle-foreground bg-muted/20'
         } else {
           className += 'text-muted-foreground/80'
         }
@@ -79,10 +79,10 @@ export function DiffFileEntry({ file, status, additions, deletions, diff, defaul
         onClick={() => setExpanded(!expanded)}
       >
         {expanded ? <ChevronDown className="h-3.5 w-3.5 shrink-0 text-muted-foreground" /> : <ChevronRight className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />}
-        <FileText className="h-3.5 w-3.5 shrink-0 text-muted-foreground/70" />
+        <FileText className="h-3.5 w-3.5 shrink-0 text-subtle-foreground" />
         <span className="text-xs font-mono truncate flex-1">{file}</span>
         {label && (
-          <Badge variant="outline" className={cn('text-[9px] px-1.5 py-0', label.color)}>
+          <Badge variant="outline" className={cn('text-[10px] px-1.5 py-0', label.color)}>
             {label.text}
           </Badge>
         )}

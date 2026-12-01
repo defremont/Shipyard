@@ -69,13 +69,13 @@ export function TaskSearchBox({ value, onChange, resultCount, className, inputCl
       />
       {value && (
         <>
-          <span className="pointer-events-none absolute right-6 text-[10px] tabular-nums text-muted-foreground/60">
+          <span className="pointer-events-none absolute right-6 text-[10px] tabular-nums text-subtle-foreground">
             {resultCount ?? 0}
           </span>
           <button
             onClick={() => { onChange(''); inputRef.current?.focus() }}
             aria-label="Clear search"
-            className="absolute right-1.5 text-muted-foreground/60 hover:text-foreground transition-colors"
+            className="absolute right-1.5 text-subtle-foreground hover:text-foreground transition-colors"
           >
             <X className="h-3 w-3" />
           </button>

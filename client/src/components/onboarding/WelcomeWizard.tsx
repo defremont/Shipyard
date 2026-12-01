@@ -99,7 +99,7 @@ export function WelcomeWizard({ onComplete }: WelcomeWizardProps) {
         </div>
 
         {/* Step content */}
-        <div className="bg-card border rounded-xl p-8 shadow-lg min-h-[420px] flex flex-col">
+        <div className="bg-card border rounded-xl p-8 shadow-modal min-h-[420px] flex flex-col">
           {step === 0 && (
             <StepWelcome />
           )}
@@ -164,20 +164,7 @@ export function WelcomeWizard({ onComplete }: WelcomeWizardProps) {
 function StepWelcome() {
   return (
     <div className="flex-1 flex flex-col items-center justify-center text-center space-y-6">
-      <div className="w-16 h-16 rounded-2xl bg-primary/10 flex items-center justify-center">
-        <svg viewBox="0 0 32 32" className="w-10 h-10">
-          <defs>
-            <linearGradient id="wg" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stopColor="#6366f1"/>
-              <stop offset="100%" stopColor="#8b5cf6"/>
-            </linearGradient>
-          </defs>
-          <rect width="32" height="32" rx="8" fill="url(#wg)"/>
-          <path d="M8 10h6v2H8zM8 14h10v2H8zM8 18h8v2H8zM18 10h6v12H18z" fill="white" opacity="0.9"/>
-          <rect x="20" y="12" width="2" height="2" fill="url(#wg)" rx="0.5"/>
-          <rect x="20" y="16" width="2" height="2" fill="url(#wg)" rx="0.5"/>
-        </svg>
-      </div>
+      <img src="/favicon.svg" alt="" className="h-16 w-16 rounded-2xl" />
 
       <div>
         <h1 className="text-2xl font-bold mb-2">Welcome to Shipyard</h1>
@@ -257,9 +244,9 @@ function StepAddProjects({
       </div>
 
       {hasAddedProjects && !scannedProjects.length && (
-        <div className="flex items-center gap-2 p-4 rounded-lg bg-green-500/10 border border-green-500/20">
-          <CheckCircle2 className="h-5 w-5 text-green-500 shrink-0" />
-          <p className="text-sm text-green-400">Projects added! You can add more or continue.</p>
+        <div className="flex items-center gap-2 p-4 rounded-lg bg-success/10 border border-success/20">
+          <CheckCircle2 className="h-5 w-5 text-success shrink-0" />
+          <p className="text-sm text-success">Projects added! You can add more or continue.</p>
         </div>
       )}
 
@@ -386,8 +373,8 @@ function InfoCard({ icon, title, description }: { icon: React.ReactNode; title: 
 function StepReady() {
   return (
     <div className="flex-1 flex flex-col items-center justify-center text-center space-y-6">
-      <div className="w-16 h-16 rounded-full bg-green-500/10 flex items-center justify-center">
-        <CheckCircle2 className="h-8 w-8 text-green-500" />
+      <div className="w-16 h-16 rounded-full bg-success/10 flex items-center justify-center">
+        <CheckCircle2 className="h-8 w-8 text-success" />
       </div>
 
       <div>

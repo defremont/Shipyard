@@ -147,7 +147,7 @@ export function ProviderConnectDialog({ providerId, open, onOpenChange }: Props)
 
         <div className="space-y-4">
           {isConnected && (
-            <div className="flex items-center gap-2 text-xs rounded-md border p-2 text-emerald-600 border-emerald-500/30 bg-emerald-500/5">
+            <div className="flex items-center gap-2 text-xs rounded-md border p-2 text-success border-success/30 bg-success/5">
               <CheckCircle2 className="h-3.5 w-3.5" />
               <span>Connected. Leave fields blank to keep your stored credentials.</span>
             </div>
@@ -212,7 +212,7 @@ export function ProviderConnectDialog({ providerId, open, onOpenChange }: Props)
           {testResult && (
             <div className={cn(
               'text-xs rounded-md border p-2',
-              testResult.ok ? 'text-emerald-600 border-emerald-500/30 bg-emerald-500/5' : 'text-red-600 border-red-500/30 bg-red-500/5'
+              testResult.ok ? 'text-success border-success/30 bg-success/5' : 'text-destructive border-destructive/30 bg-destructive/5'
             )}>
               {testResult.message}
             </div>
@@ -221,7 +221,7 @@ export function ProviderConnectDialog({ providerId, open, onOpenChange }: Props)
 
         <DialogFooter className="gap-2 flex-wrap">
           {isConnected && (
-            <Button variant="ghost" size="sm" onClick={handleDisconnect} className="mr-auto text-red-500 hover:text-red-600">
+            <Button variant="ghost" size="sm" onClick={handleDisconnect} className="mr-auto text-destructive hover:text-destructive">
               <Trash2 className="h-3.5 w-3.5 mr-1.5" />
               Disconnect
             </Button>
@@ -267,7 +267,7 @@ function Field({
     <div className="space-y-1.5">
       <label className="text-xs font-medium flex items-center">
         {label}
-        {savedBadge && <Badge variant="outline" className="ml-2 text-[9px] px-1 py-0 text-emerald-600 border-emerald-500/30">saved</Badge>}
+        {savedBadge && <Badge variant="outline" className="ml-2 text-[10px] px-1 py-0 text-success border-success/30">saved</Badge>}
       </label>
       <Input
         type={type}

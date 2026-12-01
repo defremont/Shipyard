@@ -27,10 +27,10 @@ class ErrorBoundary extends Component<{ children: ReactNode }, { error: Error | 
   render() {
     if (this.state.error) {
       return (
-        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', height: '100vh', gap: '12px', fontFamily: 'system-ui, sans-serif', color: '#ccc' }}>
-          <div style={{ fontSize: '14px', color: '#f87171' }}>Something went wrong</div>
-          <div style={{ fontSize: '12px', color: '#666', maxWidth: '400px', textAlign: 'center' }}>{(this.state.error as Error).message}</div>
-          <button onClick={() => window.location.reload()} style={{ marginTop: '8px', padding: '6px 16px', background: '#3f3f46', border: '1px solid #52525b', borderRadius: '6px', color: '#e4e4e7', cursor: 'pointer', fontSize: '13px' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', height: '100vh', gap: '12px', fontFamily: 'system-ui, sans-serif', color: '#D6D3CD' }}>
+          <div style={{ fontSize: '14px', color: '#CF7169' }}>Something went wrong</div>
+          <div style={{ fontSize: '12px', color: '#88857F', maxWidth: '400px', textAlign: 'center' }}>{(this.state.error as Error).message}</div>
+          <button onClick={() => window.location.reload()} style={{ marginTop: '8px', padding: '6px 16px', background: '#1E1E22', border: '1px solid #2D2D32', borderRadius: '6px', color: '#D6D3CD', cursor: 'pointer', fontSize: '13px' }}>
             Reload
           </button>
         </div>
@@ -46,7 +46,7 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
       <QueryClientProvider client={queryClient}>
         <BrowserRouter>
           <App />
-          <Toaster theme="dark" position="bottom-right" />
+          <Toaster theme="dark" position="bottom-right" toastOptions={{ style: { background: 'hsl(var(--popover))', color: 'hsl(var(--popover-foreground))', border: '1px solid hsl(var(--border))' } }} />
         </BrowserRouter>
       </QueryClientProvider>
     </ErrorBoundary>

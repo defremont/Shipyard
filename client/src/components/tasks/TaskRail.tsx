@@ -99,7 +99,7 @@ const RailTask = memo(function RailTask({ task, session, onOpen, onRun, onMove, 
       onKeyDown={(e) => { if (e.key === 'Enter') onOpen(task) }}
       title={live ? 'Open this task\u2019s terminal' : task.title}
       className={cn(
-        'group relative mb-1 flex cursor-pointer items-start gap-2 rounded-md border bg-card px-2 py-1.5 transition-colors hover:border-muted-foreground/30',
+        'anim-rise group relative mb-1.5 flex cursor-pointer items-start gap-2 rounded-md border bg-card px-2 py-1.5 transition-colors hover:border-muted-foreground/30',
         // The task whose agent is waiting is the one thing in the list that
         // asks to be looked at.
         live && session.status === 'question' && 'border-warning/40'
@@ -109,7 +109,7 @@ const RailTask = memo(function RailTask({ task, session, onOpen, onRun, onMove, 
         {live
           ? <SessionStatusIcon status={session.status} />
           : done
-            ? <Check className="h-3 w-3 text-muted-foreground/50" />
+            ? <Check className="h-3 w-3 text-subtle-foreground" />
             : <PriorityIcon className={cn('h-3 w-3', priority.color)} />}
       </span>
       <span className={cn(
@@ -118,13 +118,13 @@ const RailTask = memo(function RailTask({ task, session, onOpen, onRun, onMove, 
       )}>
         {task.title}
       </span>
-      <span className="mt-0.5 shrink-0 whitespace-nowrap text-[10px] tabular-nums text-muted-foreground/60 transition-opacity group-hover:opacity-0">
+      <span className="mt-0.5 shrink-0 whitespace-nowrap text-[10px] tabular-nums text-subtle-foreground transition-opacity group-hover:opacity-0">
         {task.number != null && `#${task.number}`}
         {task.effort ? ` · ${task.effort}p` : ''}
         {task.needsReview && <span title={task.followUpAt ? 'Client follow-up not seen yet' : 'Not reviewed yet'} className="ml-1 inline-block h-1.5 w-1.5 rounded-full bg-foreground/70 align-middle" />}
       </span>
       {!done && (
-        <div className="absolute right-1.5 top-1.5 flex translate-x-1 items-center gap-1 opacity-0 transition-all duration-150 focus-within:translate-x-0 focus-within:opacity-100 group-hover:translate-x-0 group-hover:opacity-100">
+        <div className="absolute right-1.5 top-1.5 flex translate-x-1 items-center gap-1 opacity-0 transition-[opacity,transform] duration-150 focus-within:translate-x-0 focus-within:opacity-100 group-hover:translate-x-0 group-hover:opacity-100">
           {task.status !== 'in_progress' && (
             <button
               aria-label="Move to In Progress"
@@ -259,7 +259,7 @@ export function TaskRail({ projectId }: { projectId: string }) {
     <aside className="anim-slide flex w-[312px] shrink-0 flex-col border-r bg-background">
       <div className="flex h-9 shrink-0 items-center gap-2 border-b px-3">
         <span className="text-[13px] font-semibold">Tasks</span>
-        <span className="min-w-0 truncate text-xs text-muted-foreground/70">{milestoneName}</span>
+        <span className="min-w-0 truncate text-xs text-subtle-foreground">{milestoneName}</span>
         <TaskSearchBox value={search} onChange={setSearch} resultCount={matchCount} className="ml-auto" inputClassName="w-32" />
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
@@ -289,7 +289,7 @@ export function TaskRail({ projectId }: { projectId: string }) {
         </button>
       </div>
 
-      <div className="scrollbar-dark min-h-0 flex-1 overflow-y-auto px-1.5 pb-2">
+      <div className="scrollbar-dark min-h-0 flex-1 overflow-y-auto px-1.5 pb-2 [scrollbar-gutter:stable]">
         {SECTIONS.map(section => {
           const list = grouped[section.key]
           if (list.length === 0 && (filtering || (section.key !== 'in_progress' && section.key !== 'todo'))) return null
@@ -304,24 +304,28 @@ export function TaskRail({ projectId }: { projectId: string }) {
               >
                 {isOpen ? <ChevronDown className="h-3 w-3" /> : <ChevronRight className="h-3 w-3" />}
                 {section.label}
-                <span className="tabular-nums text-muted-foreground/50">{list.length}</span>
+                <span className="tabular-nums text-subtle-foreground">{list.length}</span>
               </button>
-              {isOpen && shown.map(task => (
-                <RailTask
-                  key={task.id}
-                  task={task}
-                  session={sessionByTask.get(task.id)}
-                  onOpen={handleOpen}
-                  onRun={handleRun}
-                  onMove={handleMove}
-                  onEdit={setEditing}
-                />
-              ))}
+              {isOpen && shown.length > 0 && (
+                <div className="anim-fade">
+                  {shown.map(task => (
+                    <RailTask
+                      key={task.id}
+                      task={task}
+                      session={sessionByTask.get(task.id)}
+                      onOpen={handleOpen}
+                      onRun={handleRun}
+                      onMove={handleMove}
+                      onEdit={setEditing}
+                    />
+                  ))}
+                </div>
+              )}
               {isOpen && list.length === 0 && (
-                <div className="px-2 py-1 text-[11px] text-muted-foreground/40">Nothing here</div>
+                <div className="px-2 py-1 text-[11px] text-subtle-foreground">Nothing here</div>
               )}
               {isOpen && shown.length < list.length && (
-                <div className="px-2 py-1 text-[11px] text-muted-foreground/50">
+                <div className="px-2 py-1 text-[11px] text-subtle-foreground">
                   {list.length - shown.length} older on the board
                 </div>
               )}
@@ -329,7 +333,7 @@ export function TaskRail({ projectId }: { projectId: string }) {
           )
         })}
         {filtering && matchCount === 0 && (
-          <div className="px-2 py-3 text-[11px] text-muted-foreground/60">No task matches “{search}”</div>
+          <div className="px-2 py-3 text-[11px] text-subtle-foreground">No task matches “{search}”</div>
         )}
       </div>
 

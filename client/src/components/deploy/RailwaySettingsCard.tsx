@@ -51,7 +51,7 @@ function AmbiguousMatch({ match }: { match: DeployMatch }) {
           {match.subrepo && <span className="text-foreground/70"> / {match.subrepo}</span>}
           <span className="font-mono text-[10px] text-muted-foreground"> · {match.repo}</span>
           {match.linked && (
-            <span className="text-[10px] text-success"> · {match.linkedServiceIds.length} watched</span>
+            <span className="text-[10px] text-muted-foreground"> · {match.linkedServiceIds.length} watched</span>
           )}
         </p>
         {pending.length > 1 && (
@@ -79,7 +79,7 @@ function AmbiguousMatch({ match }: { match: DeployMatch }) {
               key={candidate.serviceId}
               disabled={already || link.isPending}
               className={`rounded border px-1.5 py-0.5 text-[10px] transition-colors hover:bg-accent disabled:hover:bg-transparent ${
-                already ? 'border-success/40 text-success' : ''
+                already ? 'border-muted-foreground/40 text-muted-foreground' : ''
               }`}
               onClick={async () => {
                 try {

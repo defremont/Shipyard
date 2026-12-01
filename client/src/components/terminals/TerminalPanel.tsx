@@ -183,7 +183,7 @@ function loadLastByProject(): Record<string, string> {
  */
 const PANE_STYLES = [
   { badge: 'bg-primary text-primary-foreground', rule: 'border-primary' },
-  { badge: 'bg-success text-success-foreground', rule: 'border-success' },
+  { badge: 'bg-muted-foreground text-background', rule: 'border-muted-foreground' },
 ] as const
 
 interface TerminalTabProps {
@@ -266,11 +266,11 @@ const TerminalTab = memo(function TerminalTab({
         // The open tab has to be findable at a glance in a row of eight: it
         // keeps the lit background and adds weight and a rule of its own.
         inPane
-          ? 'bg-background font-medium text-foreground shadow-sm ring-1 ring-border relative before:absolute before:inset-x-1 before:top-0 before:h-[2px] before:rounded-full before:bg-foreground/40'
+          ? 'bg-background font-medium text-foreground ring-1 ring-border relative before:absolute before:inset-x-1 before:top-0 before:h-[2px] before:rounded-full before:bg-foreground/40'
           : 'text-muted-foreground hover:bg-background/40 hover:text-foreground',
         tab.exited && !tab.hasNotification && 'opacity-60',
         isDragging && 'opacity-40',
-        isDragOver && 'ring-2 ring-primary ring-inset'
+        isDragOver && 'ring-1 ring-muted-foreground ring-inset'
       )}
     >
       {/* Split: the number says which pane this tab is showing in */}
@@ -1277,7 +1277,7 @@ export function TerminalPanel() {
     <div
       ref={panelRef}
       className={cn(
-        'relative bg-[#090b0e]',
+        'relative bg-terminal',
         // Closed and with its tabs drawn in the toolbar, the panel has
         // nothing of its own to show — not even a border.
         portaled && !isVisible ? 'hidden' : 'border-t',
@@ -1315,14 +1315,14 @@ export function TerminalPanel() {
                   <span className="absolute -top-1 -right-1 flex h-2 w-2">
                     <span className={cn(
                       'relative inline-flex rounded-full h-2 w-2',
-                      someAsking ? 'bg-warning' : 'bg-success'
+                      someAsking ? 'bg-warning' : 'bg-muted-foreground'
                     )} />
                   </span>
                 )}
               </span>
               <span className="font-medium">Terminal</span>
               {visibleTabs.length > 0 && (
-                <span className="text-[10px] text-muted-foreground/60">({visibleTabs.length})</span>
+                <span className="text-[10px] text-subtle-foreground">({visibleTabs.length})</span>
               )}
               {isVisible ? <ChevronDown className="h-3 w-3" /> : <ChevronUp className="h-3 w-3" />}
             </button>
@@ -1447,7 +1447,7 @@ export function TerminalPanel() {
                   Shell
                 </button>
               </div>
-              <span className="text-[11px] text-muted-foreground/60">or run a task from the list on the left</span>
+              <span className="text-[11px] text-subtle-foreground">or run a task from the list on the left</span>
               {scoped && activeProjectId && <ProjectConversations projectId={activeProjectId} />}
             </div>
           )}

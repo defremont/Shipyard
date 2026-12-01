@@ -223,7 +223,7 @@ export function TaskSummary() {
                           <span className={cn('text-[10px] shrink-0', statusVisual(task.status).color)}>
                             {statusLabels[task.status]}
                           </span>
-                          <span className="text-[10px] text-muted-foreground/60 shrink-0">
+                          <span className="text-[10px] text-subtle-foreground shrink-0">
                             {formatDistanceToNow(new Date(task.createdAt), { addSuffix: true })}
                           </span>
                         </Link>

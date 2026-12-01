@@ -169,9 +169,9 @@ export function ProjectSettingsDialog({ project, open, onOpenChange, defaultTab 
             <div className="space-y-1.5">
               <label className="text-xs font-medium text-muted-foreground">Path</label>
               <div className="flex items-center gap-2 rounded-md border px-3 py-1.5 bg-muted/30">
-                <FolderOpen className="h-3.5 w-3.5 text-muted-foreground/50 shrink-0" />
+                <FolderOpen className="h-3.5 w-3.5 text-subtle-foreground shrink-0" />
                 <span className="text-xs text-muted-foreground truncate flex-1">{project.path}</span>
-                <button onClick={copyPath} className="text-muted-foreground/40 hover:text-foreground shrink-0" title="Copy path">
+                <button onClick={copyPath} className="text-subtle-foreground hover:text-foreground shrink-0" title="Copy path">
                   <Copy className="h-3 w-3" />
                 </button>
               </div>
@@ -209,11 +209,11 @@ export function ProjectSettingsDialog({ project, open, onOpenChange, defaultTab 
                 />
                 {externalLink && (
                   <a href={externalLink} target="_blank" rel="noopener noreferrer" className="shrink-0 flex items-center">
-                    <Link2 className="h-3.5 w-3.5 text-blue-500" />
+                    <Link2 className="h-3.5 w-3.5 text-foreground" />
                   </a>
                 )}
               </div>
-              <p className="text-[10px] text-muted-foreground/50">Shown as icon in workspace header. Notion, Sheets, Figma, etc.</p>
+              <p className="text-[10px] text-subtle-foreground">Shown as icon in workspace header. Notion, Sheets, Figma, etc.</p>
             </div>
 
             <div className="space-y-1.5">
@@ -222,7 +222,7 @@ export function ProjectSettingsDialog({ project, open, onOpenChange, defaultTab 
                 {!editingNotes && (
                   <button
                     onClick={() => { setEditingNotes(true); setTimeout(() => notesRef.current?.focus(), 50) }}
-                    className="text-[10px] text-muted-foreground/50 hover:text-foreground transition-colors"
+                    className="text-[10px] text-subtle-foreground hover:text-foreground transition-colors"
                   >
                     {project.notes ? 'edit' : '+ add'}
                   </button>
@@ -263,7 +263,7 @@ export function ProjectSettingsDialog({ project, open, onOpenChange, defaultTab 
                 <label className="text-xs font-medium text-muted-foreground">Links</label>
                 <button
                   onClick={() => { setAddingLink(true); setTimeout(() => linkLabelRef.current?.focus(), 50) }}
-                  className="text-[10px] text-muted-foreground/50 hover:text-foreground transition-colors flex items-center gap-0.5"
+                  className="text-[10px] text-subtle-foreground hover:text-foreground transition-colors flex items-center gap-0.5"
                 >
                   <Plus className="h-3 w-3" /> add
                 </button>
@@ -273,19 +273,19 @@ export function ProjectSettingsDialog({ project, open, onOpenChange, defaultTab 
                 <div className="space-y-1">
                   {project.links.map((link, i) => (
                     <div key={i} className="flex items-center gap-1.5 group">
-                      <Link2 className="h-3 w-3 text-muted-foreground/50 shrink-0" />
+                      <Link2 className="h-3 w-3 text-subtle-foreground shrink-0" />
                       <a
                         href={link.url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="text-xs text-blue-500 hover:text-blue-400 truncate flex-1 transition-colors"
+                        className="text-xs text-foreground hover:text-foreground/80 truncate flex-1 transition-colors"
                         title={link.url}
                       >
                         {link.label}
                       </a>
                       <button
                         onClick={() => removeLink(i)}
-                        className="opacity-0 group-hover:opacity-100 text-muted-foreground/40 hover:text-destructive transition-all shrink-0"
+                        className="opacity-0 group-hover:opacity-100 text-subtle-foreground hover:text-destructive transition-all shrink-0"
                       >
                         <Trash2 className="h-3 w-3" />
                       </button>
@@ -347,7 +347,7 @@ export function ProjectSettingsDialog({ project, open, onOpenChange, defaultTab 
                   className="flex items-center justify-between w-full px-3 py-2.5 rounded-md border hover:bg-accent/50 transition-colors"
                 >
                   <div className="flex items-center gap-2.5">
-                    <Zap className={cn('h-4 w-4', skipPermissions ? 'text-warning' : 'text-muted-foreground/50')} />
+                    <Zap className={cn('h-4 w-4', skipPermissions ? 'text-warning' : 'text-subtle-foreground')} />
                     <div className="text-left">
                       <span className="text-xs font-medium">Skip permissions (YOLO mode)</span>
                       <p className="text-[10px] text-muted-foreground">Uses --dangerously-skip-permissions flag</p>
@@ -358,7 +358,7 @@ export function ProjectSettingsDialog({ project, open, onOpenChange, defaultTab 
                     skipPermissions ? 'bg-warning' : 'bg-muted'
                   )}>
                     <div className={cn(
-                      'absolute top-0.5 h-3.5 w-3.5 rounded-full bg-white transition-transform',
+                      'absolute top-0.5 h-3.5 w-3.5 rounded-full bg-background transition-transform',
                       skipPermissions ? 'translate-x-3.5' : 'translate-x-0.5'
                     )} />
                   </div>
@@ -487,7 +487,7 @@ export function ProjectSettingsDialog({ project, open, onOpenChange, defaultTab 
                     e.target.value = ''
                   }} />
               </div>
-              <p className="text-[10px] text-muted-foreground/60">
+              <p className="text-[10px] text-subtle-foreground">
                 CSV import opens a diff review before applying changes. Use the Bulk Import (AI) button in the TaskBoard toolbar for free-form text.
               </p>
             </div>
