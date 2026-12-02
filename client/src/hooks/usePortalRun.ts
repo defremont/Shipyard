@@ -19,7 +19,7 @@ import type { Task } from '@/hooks/useTasks'
  * and the inbox sends it again at its next sync.
  */
 
-interface PortalRunEvent { actionId: string; projectId: string; taskId: string; author: string }
+interface PortalRunEvent { actionId: string; projectId: string; taskId: string; author: string; publish?: boolean }
 
 /** The server waits 15 s for an answer; the window gives up a little before. */
 const OPEN_TIMEOUT_MS = 13_000
@@ -58,6 +58,7 @@ export function usePortalRunEngine() {
           void runRef.current(task, {
             quiet: true,
             portalActionId: e.actionId,
+            portalPublish: e.publish === true,
             onResult: (id, error) => { window.clearTimeout(timer); resolve({ id, error }) },
           })
         })

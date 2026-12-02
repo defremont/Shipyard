@@ -331,7 +331,7 @@ export async function taskRoutes(app: FastifyInstance) {
   );
 
   // Build AI resolution prompt for a task
-  app.post<{ Params: { projectId: string; taskId: string }; Body: { feedback?: string; omitClientComments?: boolean } }>(
+  app.post<{ Params: { projectId: string; taskId: string }; Body: { feedback?: string; omitClientComments?: boolean; publish?: boolean } }>(
     '/api/projects/:projectId/tasks/:taskId/ai-resolve',
     async (request, reply) => {
       const { projectId, taskId } = request.params;
@@ -360,6 +360,7 @@ export async function taskRoutes(app: FastifyInstance) {
         feedback,
         worktree.path,
         request.body?.omitClientComments === true,
+        typeof request.body?.publish === 'boolean' ? request.body.publish : undefined,
       );
       return { prompt, cwd: worktree.path };
     }

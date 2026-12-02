@@ -468,6 +468,8 @@ interface PortalAction {
   author?: string;
   createdAt?: string;
   approvedAt?: string;
+  /** Run: the owner allowed the agent to publish after verifying (push/deploy/direct site change). Off = commit only. */
+  publish?: boolean;
 }
 
 interface PortalResult {
@@ -622,7 +624,7 @@ async function handlePortalRun(a: PortalAction, c: InboxConfig): Promise<PortalR
     author: String(a.author || 'client').slice(0, 80),
   };
   runAsks.set(a.id, fresh);
-  announcePortalRun({ actionId: a.id, projectId: fresh.projectId, taskId: fresh.taskId, author: fresh.author });
+  announcePortalRun({ actionId: a.id, projectId: fresh.projectId, taskId: fresh.taskId, author: fresh.author, publish: a.publish === true });
   log.info('server', `Client-requested run announced for task ${fresh.taskId}`, undefined, fresh.projectId);
   await new Promise<void>(resolve => {
     fresh.wake = resolve;

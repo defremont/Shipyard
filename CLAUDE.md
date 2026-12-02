@@ -1473,6 +1473,7 @@ globais sao mantidas) — usuarios reconectam cada milestone manualmente.
   `task.context`, e comentario do cliente do portal vai para o `context`
   (`— Client comment`). Texto do cliente chega ao agente por ai-resolve, como
   chegava no Run manual
+- **Publicar ou so commit**: o item `run` traz `publish` (opcao do portal "Publicar ao concluir", desligada por padrao). O evento `portal-run` leva o valor ate `usePortalRunEngine` → `getAiResolvePrompt(..., publish)` → `buildAiResolvePrompt`: `true` acrescenta "Publishing (authorized by the owner)" (publicar seguindo o CLAUDE.md do projeto, ou alterar o site direto, verificar e listar o que foi publicado em `resolution`); `false` acrescenta "not authorized" (commit local, nao fazer push nem deploy nem mexer em sistema no ar; descrever e esperar a revisao). Sem sessao de cliente (Run normal) o prompt nao muda
 - UI: selo discreto "Requested by client" (`ClientRequestedBadge`) no cartao do
   board, na linha da TaskRail e no cartao da grade, enquanto a sessao vive
   (`requestedBy` em `TerminalTabInfo`; `useTaskRequestedBy`). Settings > card do

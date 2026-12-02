@@ -22,9 +22,11 @@ export function useAiResolve() {
     onResult?: (sessionId: string | null, error?: string) => void
     /** The run a client asked for through the portal: the server checks it before opening the session. */
     portalActionId?: string
+    /** Client-requested run: true = the owner allowed publishing, false = commit only. */
+    portalPublish?: boolean
   }) => {
     try {
-      const { prompt } = await api.getAiResolvePrompt(task.projectId, task.id, options?.feedback, !!options?.portalActionId)
+      const { prompt } = await api.getAiResolvePrompt(task.projectId, task.id, options?.feedback, !!options?.portalActionId, options?.portalPublish)
       const agent = options?.agent || task.agent
       window.dispatchEvent(new CustomEvent('shipyard:open-terminal', {
         detail: {

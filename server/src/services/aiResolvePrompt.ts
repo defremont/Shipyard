@@ -17,6 +17,8 @@ export function buildAiResolvePrompt(
   workdir?: string,
   /** Run asked for by a client through the portal: client-written text never reaches the agent. */
   omitClientComments?: boolean,
+  /** Only for a client-requested run: true = publish after verifying; false = commit and stop. Undefined = normal Run. */
+  publish?: boolean,
 ): string {
   const lines: string[] = [];
   const cwd = workdir || project.path;
@@ -93,6 +95,16 @@ export function buildAiResolvePrompt(
   lines.push('4. Test your implementation');
   lines.push('5. Create a git commit with your changes using a clear, concise commit message that describes what was done (do NOT use --no-verify or skip hooks)');
   lines.push('');
+
+  if (publish === true) {
+    lines.push('## Publishing (authorized by the owner)');
+    lines.push('This run was requested by a trusted client and the owner allowed publishing. After you implement and verify the change, publish it: push and deploy as the project instructions (CLAUDE.md) describe, or apply the change directly to the live site/system when that is how this project works. Verify the result after publishing and list exactly what was published in "resolution". If anything is unclear or risky, stop and ask in this session instead of guessing.');
+    lines.push('');
+  } else if (publish === false) {
+    lines.push('## Publishing (not authorized)');
+    lines.push('Commit locally, but do NOT push, deploy or change any live site/system. Finish by describing what changed and how you verified it, then wait: the owner reviews and tells you to publish.');
+    lines.push('');
+  }
 
   lines.push('## IMPORTANT: When starting work on this task');
   lines.push('First, improve the task title and description if they are vague or unclear, and ALWAYS set or correct effort using Fibonacci points (1 trivial, 2 small, 3 medium, 5 large/cross-layer, 8 very large or uncertain). Effort is implementation size, not priority.');

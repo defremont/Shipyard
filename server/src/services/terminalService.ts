@@ -120,7 +120,7 @@ export function trackEventClient(): () => void {
 }
 
 /** Ask the open windows to start a task for a client. */
-export function announcePortalRun(run: { actionId: string; projectId: string; taskId: string; author: string }): void {
+export function announcePortalRun(run: { actionId: string; projectId: string; taskId: string; author: string; publish?: boolean }): void {
   emitSessionEvent({ type: 'portal-run', ...run });
 }
 

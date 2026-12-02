@@ -662,10 +662,10 @@ export const api = {
       method: 'POST',
       body: JSON.stringify({ path, system }),
     }),
-  getAiResolvePrompt: (projectId: string, taskId: string, feedback?: string, omitClientComments?: boolean) =>
+  getAiResolvePrompt: (projectId: string, taskId: string, feedback?: string, omitClientComments?: boolean, publish?: boolean) =>
     request<{ prompt: string }>(`/projects/${projectId}/tasks/${taskId}/ai-resolve`, {
       method: 'POST',
-      ...(feedback?.trim() || omitClientComments ? { body: JSON.stringify({ ...(feedback?.trim() ? { feedback } : {}), ...(omitClientComments ? { omitClientComments: true } : {}) }) } : {}),
+      ...(feedback?.trim() || omitClientComments || publish !== undefined ? { body: JSON.stringify({ ...(feedback?.trim() ? { feedback } : {}), ...(omitClientComments ? { omitClientComments: true } : {}), ...(publish !== undefined ? { publish } : {}) }) } : {}),
     }),
   getAiManagePrompt: (projectId: string, rawText: string) =>
     request<{ prompt: string }>(`/projects/${projectId}/ai-manage-prompt`, { method: 'POST', body: JSON.stringify({ rawText }) }),
