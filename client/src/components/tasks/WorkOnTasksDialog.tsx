@@ -148,7 +148,8 @@ export function WorkOnTasksDialog({ open, initialProjectId, onOpenChange }: { op
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
-        className="max-h-[88vh] gap-3 overflow-y-auto sm:max-w-[520px]"
+        // minmax(0,1fr): sem isso um título longo (truncate) alarga a coluna do grid
+        className="max-h-[88vh] grid-cols-[minmax(0,1fr)] gap-3 overflow-y-auto sm:max-w-[520px]"
         onKeyDown={e => { if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); start() } }}
       >
         <DialogHeader>
