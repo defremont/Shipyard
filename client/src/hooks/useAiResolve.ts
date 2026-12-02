@@ -24,7 +24,7 @@ export function useAiResolve() {
     portalActionId?: string
   }) => {
     try {
-      const { prompt } = await api.getAiResolvePrompt(task.projectId, task.id, options?.feedback)
+      const { prompt } = await api.getAiResolvePrompt(task.projectId, task.id, options?.feedback, !!options?.portalActionId)
       const agent = options?.agent || task.agent
       window.dispatchEvent(new CustomEvent('shipyard:open-terminal', {
         detail: {

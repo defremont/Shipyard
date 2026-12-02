@@ -1,5 +1,13 @@
 import type { Task, Project } from '../types/index.js';
 
+/** Drops every `— Client comment (...)` section (appended by the portal) from a task context. */
+export function stripClientComments(context?: string): string | undefined {
+  if (!context) return context;
+  const kept = context.split(/\n{2,}(?=— )/).filter(part => !/^— Client comment \(/.test(part.trimStart()));
+  const text = kept.join('\n\n').trim();
+  return text || undefined;
+}
+
 export function buildAiResolvePrompt(
   task: Task,
   project: Project,
@@ -7,6 +15,8 @@ export function buildAiResolvePrompt(
   feedback?: string,
   /** Where the agent actually runs — a task worktree, when it has one. */
   workdir?: string,
+  /** Run asked for by a client through the portal: client-written text never reaches the agent. */
+  omitClientComments?: boolean,
 ): string {
   const lines: string[] = [];
   const cwd = workdir || project.path;
@@ -42,11 +52,12 @@ export function buildAiResolvePrompt(
     lines.push('');
   }
 
-  if (task.context) {
+  const context = omitClientComments ? stripClientComments(task.context) : task.context;
+  if (context) {
     lines.push('## Private context');
     lines.push('Kept out of the client-facing board. Do not copy it into the task description or prompt.');
     lines.push('');
-    lines.push(task.context);
+    lines.push(context);
     lines.push('');
   }
 

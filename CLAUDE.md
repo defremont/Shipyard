@@ -1469,7 +1469,7 @@ globais sao mantidas) — usuarios reconectam cada milestone manualmente.
   segunda sessao). O sync espera ate 15 s a resposta e reporta no ack; passou
   disso, `deferred` e o reenvio acha o resultado (ou nao reenvia o evento ate 2
   min, para nao abrir duas sessoes)
-- **O prompt nao ganha nada**: e o do botao Run. Atencao: esse prompt ja inclui
+- **O prompt nao ganha nada e perde o texto do cliente**: e o do botao Run, mas com `omitClientComments` (`stripClientComments` em aiResolvePrompt.ts corta as secoes `— Client comment` do contexto). Antes: esse prompt ja incluia
   `task.context`, e comentario do cliente do portal vai para o `context`
   (`— Client comment`). Texto do cliente chega ao agente por ai-resolve, como
   chegava no Run manual
