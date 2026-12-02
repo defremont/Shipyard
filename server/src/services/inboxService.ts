@@ -6,7 +6,8 @@ import * as taskStore from './taskStore.js';
 import { getProjects } from './projectDiscovery.js';
 import { triggerAutoSync } from './sync/syncEngine.js';
 import * as log from './logService.js';
-import { createSession, getSession, listSessions, isAgentSession, isAvailable as terminalAvailable, announceSession, onSessionEvent } from './terminalService.js';
+import { createSession, getSession, listSessions, isAgentSession, isAvailable as terminalAvailable, announceSession, announcePortalRun, eventClientCount, onSessionEvent } from './terminalService.js';
+import * as gitService from './gitService.js';
 import type { TaskAttachment } from '../types/index.js';
 
 /**
@@ -46,7 +47,7 @@ interface InboxConfig {
   /** Set once the tasks made before media became attachments got theirs. */
   attachmentsBackfilledAt?: string;
   /** Client actions from the portal already applied (actionId → what they made), the guard against a lost ack. */
-  portalApplied?: Record<string, { taskId?: string; number?: number }>;
+  portalApplied?: Record<string, { taskId?: string; number?: number; run?: boolean }>;
   /** Client questions handed to an agent (investigation id → state): the guard against a repeat. */
   investigations?: Record<string, Investigation>;
   investigationSeq?: number;
@@ -158,6 +159,7 @@ export async function getStatus() {
     lastCreated: c.lastCreated ?? 0,
     imported: Object.keys(c.imported).length,
     portalApplied: Object.keys(c.portalApplied || {}).length,
+    portalRuns: Object.values(c.portalApplied || {}).filter(a => a.run).length,
     investigated: Object.keys(c.investigations || {}).length,
     live: liveConnected,
   };
@@ -300,12 +302,23 @@ interface CatalogPayload {
       status: string;
       milestoneId?: string;
       summary: string;
+      createdAt: string;
+      doneAt?: string;
+      /** A live agent session is tied to this task. */
+      running: boolean;
       updatedAt: string;
     }[];
   }[];
 }
 
-let catalogMemo: { at: number; value: CatalogPayload } | null = null;
+let catalogMemo: { at: number; sig: string; value: CatalogPayload } | null = null;
+/** `running` changes with sessions: a rebuild for that alone waits at least this long. */
+const CATALOG_RUNNING_MIN_MS = 60_000;
+
+/** Tasks with a live session, as a stable string. */
+function liveTaskIds(): Set<string> {
+  return new Set(listSessions().map(s => s.taskId).filter((id): id is string => !!id));
+}
 
 /** The task's description as plain text for the portal: no markdown, 280 chars. Never the prompt or context. */
 function summarize(description: string | undefined): string {
@@ -320,7 +333,12 @@ function summarize(description: string | undefined): string {
 }
 
 async function buildCatalog(projects: Awaited<ReturnType<typeof getProjects>>): Promise<CatalogPayload> {
-  if (catalogMemo && Date.now() - catalogMemo.at < CATALOG_TTL_MS) return catalogMemo.value;
+  const live = liveTaskIds();
+  const sig = [...live].sort().join(',');
+  if (catalogMemo) {
+    const age = Date.now() - catalogMemo.at;
+    if (age < CATALOG_RUNNING_MIN_MS || (age < CATALOG_TTL_MS && sig === catalogMemo.sig)) return catalogMemo.value;
+  }
   const out: CatalogPayload['projects'] = [];
   for (const p of projects) {
     const tasks = await taskStore.getTasks(p.id).catch(() => []);
@@ -335,6 +353,9 @@ async function buildCatalog(projects: Awaited<ReturnType<typeof getProjects>>): 
         status: t.status,
         ...(t.milestoneId && t.milestoneId !== 'default' ? { milestoneId: t.milestoneId } : {}),
         summary: summarize(t.description),
+        createdAt: t.createdAt,
+        ...(t.doneAt ? { doneAt: t.doneAt } : {}),
+        running: live.has(t.id),
         updatedAt: t.updatedAt,
       }));
     const milestones = (await taskStore.getMilestones(p.id).catch(() => []))
@@ -350,7 +371,7 @@ async function buildCatalog(projects: Awaited<ReturnType<typeof getProjects>>): 
     });
   }
   const hash = createHash('sha1').update(JSON.stringify(out)).digest('hex');
-  catalogMemo = { at: Date.now(), value: { hash, projects: out } };
+  catalogMemo = { at: Date.now(), sig, value: { hash, projects: out } };
   return catalogMemo.value;
 }
 
@@ -440,18 +461,21 @@ async function deliver(d: InboxDemand, knownProjects: Set<string>): Promise<{ ta
 
 interface PortalAction {
   id: string;
-  kind: 'comment' | 'create' | 'update' | 'move';
+  kind: 'comment' | 'create' | 'update' | 'move' | 'run';
   projectId: string;
   taskId?: string;
   payload?: Record<string, any>;
   author?: string;
   createdAt?: string;
+  approvedAt?: string;
 }
 
 interface PortalResult {
   actionId: string;
   ok: boolean;
   error?: string;
+  /** For a run: started (a session is open) or deferred (try again at the next sync). */
+  state?: 'started' | 'deferred';
   taskId?: string;
   taskNumber?: number;
 }
@@ -503,6 +527,158 @@ async function applyPortalAction(a: PortalAction, known: Set<string>): Promise<{
     throw new Error(`unknown action "${(a as any).kind}"`);
   }
   return { taskId: task.id, taskNumber: task.number };
+}
+
+// ── Client-requested runs ─────────────────────────────────────────────────
+//
+// The client asks, in the portal, to run a task. The owner approves in the
+// inbox first; this side still checks everything again, because it is an agent
+// on this machine. The server opens no tabs: it announces `portal-run` on the
+// session event stream, a window starts the session the same way the Run
+// button does and answers at /api/inbox/portal-run/:id/result. No window, or
+// no answer in 15 s, means `deferred`: the inbox sends it again at the next sync.
+
+type RunAnswer = { state: 'started' | 'deferred' } | { error: string };
+
+interface RunAsk {
+  at: number;
+  projectId: string;
+  taskId: string;
+  author: string;
+  answer?: RunAnswer;
+  claimed?: boolean;
+  timedOut?: boolean;
+  wake?: () => void;
+}
+
+const runAsks = new Map<string, RunAsk>();
+const RUN_ANSWER_MS = 15_000;
+const RUN_ASK_KEEP_MS = 120_000;
+/** Sessions opened for clients that may be alive at once. */
+const MAX_PORTAL_SESSIONS = 2;
+
+/** Why a task may not be run for a client now, or null. Same rules every time it is asked. */
+async function refuseRun(projectId: string, taskId: string): Promise<string | null> {
+  const project = (await getProjects()).find(p => p.id === projectId);
+  if (!project) return 'project is not in this Shipyard';
+  const task = await taskStore.getTask(projectId, taskId);
+  if (!task || task.projectId !== projectId) return 'task not found in this project';
+  if (task.status !== 'todo' && task.status !== 'backlog') return 'task is not in To Do or Backlog';
+  if (listSessions().some(s => s.taskId === taskId)) return 'task already has a session';
+  const repos = [
+    ...(project.isGitRepo ? [project.path] : []),
+    ...(project.subRepos || []).map(sub => join(project.path, sub)),
+  ];
+  for (const path of repos) {
+    try {
+      if ((await gitService.getStatus(path)).files.length > 0) return 'repository has uncommitted changes';
+    } catch {
+      // A repo git cannot read says nothing about the work tree; the normal Run does not stop for it either.
+    }
+  }
+  return null;
+}
+
+/** Null when a session may open now; otherwise why it must wait. */
+function runCapReason(): string | null {
+  if (listSessions().filter(isAgentSession).length >= MAX_LIVE_AGENTS) return 'live agent limit reached';
+  if (listSessions().filter(s => s.requestedBy).length >= MAX_PORTAL_SESSIONS) return 'client-requested session limit reached';
+  return null;
+}
+
+async function handlePortalRun(a: PortalAction, c: InboxConfig): Promise<PortalResult> {
+  const done = c.portalApplied?.[a.id];
+  if (done) return { actionId: a.id, ok: true, state: 'started', taskId: done.taskId, taskNumber: done.number };
+  const deferred: PortalResult = { actionId: a.id, ok: true, state: 'deferred' };
+  const verdict = (ask: RunAsk): PortalResult | null => {
+    const answer = ask.answer;
+    if (!answer) return null;
+    runAsks.delete(a.id);
+    if ('error' in answer) return { actionId: a.id, ok: false, error: answer.error };
+    return { actionId: a.id, ok: true, state: answer.state, taskId: ask.taskId };
+  };
+
+  let ask = runAsks.get(a.id);
+  if (ask && !ask.answer && Date.now() - ask.at > RUN_ASK_KEEP_MS) {
+    runAsks.delete(a.id);
+    ask = undefined;
+  }
+  if (ask) {
+    const known = verdict(ask);
+    if (known) return known;
+    if (ask.timedOut) return deferred;
+  }
+
+  if (!SAFE_ID.test(String(a.id)) || !SAFE_ID.test(String(a.taskId || '')) || !a.projectId) {
+    return { actionId: a.id, ok: false, error: 'invalid run request' };
+  }
+  const refusal = await refuseRun(a.projectId, a.taskId!);
+  if (refusal) return { actionId: a.id, ok: false, error: refusal };
+  if (!terminalAvailable() || eventClientCount() === 0 || runCapReason()) return deferred;
+
+  const fresh: RunAsk = {
+    at: Date.now(),
+    projectId: a.projectId,
+    taskId: a.taskId!,
+    author: String(a.author || 'client').slice(0, 80),
+  };
+  runAsks.set(a.id, fresh);
+  announcePortalRun({ actionId: a.id, projectId: fresh.projectId, taskId: fresh.taskId, author: fresh.author });
+  log.info('server', `Client-requested run announced for task ${fresh.taskId}`, undefined, fresh.projectId);
+  await new Promise<void>(resolve => {
+    fresh.wake = resolve;
+    setTimeout(resolve, RUN_ANSWER_MS);
+  });
+  const answered = verdict(fresh);
+  if (answered) return answered;
+  fresh.timedOut = true;
+  return deferred;
+}
+
+/**
+ * The window asks, just before opening the session, whether it may. Only a run
+ * the inbox service is waiting on, for that task, once, inside the limits.
+ */
+export async function claimPortalRun(
+  actionId: string,
+  projectId: string,
+  taskId?: string,
+): Promise<{ ok: true; author: string } | { ok: false; error: string; deferred?: boolean }> {
+  const ask = runAsks.get(actionId);
+  if (!ask || ask.answer || ask.claimed || ask.projectId !== projectId || ask.taskId !== taskId) {
+    return { ok: false, error: 'No such client request is waiting' };
+  }
+  const wait = runCapReason();
+  if (wait) return { ok: false, error: wait, deferred: true };
+  const refusal = await refuseRun(projectId, ask.taskId);
+  if (refusal) return { ok: false, error: refusal };
+  ask.claimed = true;
+  return { ok: true, author: ask.author };
+}
+
+/** The window's answer: a session is open, it cannot now, or the run is refused. */
+export async function reportPortalRun(actionId: string, body: { state?: string; error?: string }): Promise<void> {
+  const ask = runAsks.get(actionId);
+  if (!ask || ask.answer) throw Object.assign(new Error('No such client request is waiting'), { statusCode: 404 });
+  if (body.state === 'started') {
+    const task = await taskStore.getTask(ask.projectId, ask.taskId);
+    // Recorded here, not in the sync: a late answer must still stop a second session.
+    await mutate(next => {
+      next.portalApplied![actionId] = { taskId: ask.taskId, number: task?.number, run: true };
+    });
+    ask.answer = { state: 'started' };
+    catalogMemo = null;
+  } else if (body.state === 'deferred') {
+    ask.answer = { state: 'deferred' };
+  } else if (typeof body.error === 'string' && body.error.trim()) {
+    ask.answer = { error: body.error.trim().slice(0, 200) };
+  } else {
+    throw Object.assign(new Error('state or error is required'), { statusCode: 400 });
+  }
+  // The sync that asked may be gone (it gave up after 15 s): the answer then waits for the resend.
+  if (ask.timedOut && ask.answer && 'state' in ask.answer && ask.answer.state === 'started') runAsks.delete(actionId);
+  else if (ask.timedOut && 'state' in ask.answer && ask.answer.state === 'deferred') runAsks.delete(actionId);
+  ask.wake?.();
 }
 
 // ── Private context ───────────────────────────────────────────────────────
@@ -636,7 +812,7 @@ async function runSync(): Promise<{ created: number }> {
       projects: payloadProjects,
       tasks: statusChanges,
       // Tells the inbox to send the private part apart from the prompt.
-      accepts: ['context', 'portal', 'investigate'],
+      accepts: ['context', 'portal', 'investigate', 'portal-run'],
     });
 
     // The inbox reports the catalog it holds; send ours only when it differs.
@@ -685,10 +861,22 @@ async function runSync(): Promise<{ created: number }> {
 
     const portalResults: PortalResult[] = [];
     const newlyApplied: Record<string, { taskId?: string; number?: number }> = {};
+    let startedRuns = 0;
     for (const a of portalActions || []) {
-      const done = c.portalApplied?.[a.id];
+      const done = a.kind === 'run' ? undefined : c.portalApplied?.[a.id];
       if (done) {
         portalResults.push({ actionId: a.id, ok: true, taskId: done.taskId, taskNumber: done.number });
+        continue;
+      }
+      if (a.kind === 'run') {
+        try {
+          const result = await handlePortalRun(a, c);
+          portalResults.push(result);
+          if (result.state === 'started') startedRuns++;
+        } catch (err: any) {
+          portalResults.push({ actionId: a.id, ok: false, error: String(err.message || 'run failed').slice(0, 200) });
+          log.warn('server', 'Client-requested run not started', err.message);
+        }
         continue;
       }
       try {
@@ -718,7 +906,7 @@ async function runSync(): Promise<{ created: number }> {
     if (results.length || portalResults.length) {
       await call(c, '/api/shipyard/ack', { results, ...(portalResults.length ? { portalResults } : {}) });
     }
-    if (appliedCount) {
+    if (appliedCount || startedRuns) {
       // The portal reads the catalog: send the new state now, not in 5 minutes.
       catalogMemo = null;
       const fresh = await buildCatalog(projects);

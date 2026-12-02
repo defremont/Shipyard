@@ -4,6 +4,7 @@ import { GlobalSearch } from './GlobalSearch'
 import { AiResolveHost } from '@/components/tasks/AiResolveHost'
 import { WorkOnTasksHost } from '@/components/tasks/WorkOnTasksDialog'
 import { useWorkQueueEngine } from '@/hooks/useWorkQueue'
+import { usePortalRunEngine } from '@/hooks/usePortalRun'
 import { TaskViewerHost } from '@/components/tasks/TaskViewerHost'
 import { FileContentSearch } from './FileContentSearch'
 import { TabsProvider } from '@/hooks/useTabs'
@@ -29,6 +30,7 @@ function LayoutInner() {
   useGlobalShortcuts()
   useInboxArrivals()
   useWorkQueueEngine()
+  usePortalRunEngine()
   // Panels that took the whole space hide their neighbours with `hidden`
   // instead of unmounting them — the board, the editor and the terminals keep
   // their state. With the terminal full-size the workspace shrinks to its

@@ -70,6 +70,19 @@ export async function inboxRoutes(app: FastifyInstance) {
     },
   );
 
+  // The window that opened (or could not open) the session for a client's run.
+  app.post<{ Params: { actionId: string }; Body: { state?: string; error?: string } }>(
+    '/api/inbox/portal-run/:actionId/result',
+    async (request, reply) => {
+      try {
+        await inbox.reportPortalRun(request.params.actionId, request.body || {});
+        return { ok: true };
+      } catch (err: any) {
+        return reply.status(err.statusCode || 500).send({ error: err.message });
+      }
+    },
+  );
+
   app.delete('/api/inbox', async () => {
     await inbox.disconnect();
     return inbox.getStatus();

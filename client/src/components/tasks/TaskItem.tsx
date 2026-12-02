@@ -14,6 +14,8 @@ import { latestFollowUp } from '@/lib/taskFollowUp'
 import { useCreateTask, useUpdateTask, useDeleteTask, type Task } from '@/hooks/useTasks'
 import { buildTaskPrompt } from '@/lib/promptBuilder'
 import { useAiSessions } from '@/hooks/useAiSessions'
+import { useTaskRequestedBy } from '@/hooks/useTerminalTabs'
+import { ClientRequestedBadge } from './ClientRequestedBadge'
 import { useClaudeStatus } from '@/hooks/useClaude'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '@/lib/api'
@@ -58,6 +60,7 @@ export const TaskItem = memo(function TaskItem({ task, projectName, projectPath,
   useSyncExternalStore(_subscribe, _getSnapshot)
   const isAiImproving = _improvingTasks.has(task.id)
   const isAiResolving = hasAiSession(task.id)
+  const requestedBy = useTaskRequestedBy(task.id)
   const canRun = !!onAiResolve && !isAiResolving && (task.status === 'todo' || task.status === 'in_progress')
   const canAiImprove = !!(claudeStatus?.configured || claudeStatus?.cliAvailable)
 
@@ -292,6 +295,7 @@ export const TaskItem = memo(function TaskItem({ task, projectName, projectPath,
 
       <div className="flex items-center mt-1 gap-1 leading-none">
         <span className="text-[10px] text-subtle-foreground font-mono select-all">#{task.number || '?'}</span>
+        {requestedBy && <ClientRequestedBadge author={requestedBy} className="ml-1" />}
         {/* Run sits bottom-left, away from the copy/edit/delete bar at the top right: starting an agent
             moves the task and opens a terminal, so it must not be a misclick
             away from "copy". */}

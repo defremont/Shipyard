@@ -23,6 +23,8 @@ export interface TerminalTabInfo {
   status: SessionStatus
   /** What the tab says: "#12 Title", the topic Claude named, or the type. */
   label?: string
+  /** The client who asked for this run through the portal. */
+  requestedBy?: string
 }
 
 /**
@@ -45,6 +47,7 @@ export const terminalTabsStore = {
       const old = tabs[i]
       return old.sessionId === tab.sessionId && old.projectId === tab.projectId
         && old.taskId === tab.taskId && old.status === tab.status && old.label === tab.label
+        && old.requestedBy === tab.requestedBy
     })
     if (same) return
     tabs = next
@@ -54,6 +57,12 @@ export const terminalTabsStore = {
 
 export function useTerminalTabs(): TerminalTabInfo[] {
   return useSyncExternalStore(subscribe, terminalTabsStore.get)
+}
+
+/** Who asked, through the portal, for the live session of this task. A string, so a card re-renders only when it changes. */
+export function useTaskRequestedBy(taskId: string): string | undefined {
+  return useSyncExternalStore(subscribe, () =>
+    tabs.find(t => t.taskId === taskId && t.requestedBy && t.status !== 'exited')?.requestedBy)
 }
 
 /** The one status that speaks for a group of sessions. */

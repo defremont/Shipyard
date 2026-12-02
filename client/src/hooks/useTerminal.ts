@@ -34,8 +34,8 @@ export function useRenameTerminalSession() {
 export function useCreateTerminalSession() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: ({ projectId, type, cols, rows, taskId, prompt, agent, resume, label }: { projectId: string; type?: string; cols?: number; rows?: number; taskId?: string; prompt?: string; agent?: string; resume?: { id: string; title?: string }; label?: string }) =>
-      api.createTerminalSession(projectId, type, cols, rows, taskId, prompt, agent, resume, label),
+    mutationFn: ({ projectId, type, cols, rows, taskId, prompt, agent, resume, label, portalActionId }: { projectId: string; type?: string; cols?: number; rows?: number; taskId?: string; prompt?: string; agent?: string; resume?: { id: string; title?: string }; label?: string; portalActionId?: string }) =>
+      api.createTerminalSession(projectId, type, cols, rows, taskId, prompt, agent, resume, label, portalActionId),
     onSuccess: (_, variables) => {
       queryClient.invalidateQueries({ queryKey: ['terminal', 'sessions', variables.projectId] })
       if (variables.resume) queryClient.invalidateQueries({ queryKey: ['terminal', 'conversations'] })

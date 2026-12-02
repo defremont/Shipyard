@@ -71,6 +71,8 @@ export interface TerminalSessionInfo {
   /** What the tab is about: the topic Claude Code gives its terminal, or an
    *  AI-written label for a shell. */
   summary?: string
+  /** The client who asked for this run through the portal. */
+  requestedBy?: string
   /** What a Claude session is doing right now. */
   state?: 'busy' | 'awaiting-input' | 'idle' | 'finished'
 }
@@ -182,6 +184,7 @@ export interface InboxStatus {
   imported: number
   portalApplied?: number
   investigated?: number
+  portalRuns?: number
 }
 
 /** A demand waiting for review in the WhatsApp inbox (GET /inbox/review). */
@@ -621,10 +624,12 @@ export const api = {
     request<{ sessions: TerminalSessionInfo[] }>(
       `/terminal/sessions${projectId ? `?projectId=${projectId}` : ''}`
     ),
-  createTerminalSession: (projectId: string, type = 'shell', cols = 80, rows = 24, taskId?: string, prompt?: string, agent?: string, resume?: { id: string; title?: string }, label?: string) =>
+  reportPortalRun: (actionId: string, body: { state?: 'started' | 'deferred'; error?: string }) =>
+    request<{ ok: boolean }>(`/inbox/portal-run/${encodeURIComponent(actionId)}/result`, { method: 'POST', body: JSON.stringify(body) }),
+  createTerminalSession: (projectId: string, type = 'shell', cols = 80, rows = 24, taskId?: string, prompt?: string, agent?: string, resume?: { id: string; title?: string }, label?: string, portalActionId?: string) =>
     request<TerminalSessionInfo>(
       '/terminal/sessions',
-      { method: 'POST', body: JSON.stringify({ projectId, type, cols, rows, ...(taskId ? { taskId } : {}), ...(prompt ? { prompt } : {}), ...(agent ? { agent } : {}), ...(resume ? { resume: resume.id, resumeTitle: resume.title } : {}), ...(label ? { label } : {}) }) }
+      { method: 'POST', body: JSON.stringify({ projectId, type, cols, rows, ...(taskId ? { taskId } : {}), ...(prompt ? { prompt } : {}), ...(agent ? { agent } : {}), ...(resume ? { resume: resume.id, resumeTitle: resume.title } : {}), ...(label ? { label } : {}), ...(portalActionId ? { portalActionId } : {}) }) }
     ),
   getClaudeConversations: (projectId?: string, limit?: number) =>
     request<{ conversations: ClaudeConversation[] }>(

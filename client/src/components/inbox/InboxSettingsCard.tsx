@@ -137,6 +137,9 @@ export function InboxSettingsCard() {
             {data!.investigated ? (
               <p className="text-[11px] text-muted-foreground">Questions investigated: {data!.investigated}</p>
             ) : null}
+            {data!.portalRuns ? (
+              <p className="text-[11px] text-muted-foreground">Client-requested runs: {data!.portalRuns}</p>
+            ) : null}
             {data!.lastError && <p className="text-[11px] text-destructive">{data!.lastError}</p>}
           </div>
         )}

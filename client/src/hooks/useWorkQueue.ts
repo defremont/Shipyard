@@ -17,6 +17,9 @@ import type { Task } from '@/hooks/useTasks'
 
 // ── Limits ──────────────────────────────────────────────────────────────
 
+/** Agent args that make the CLI run without asking: a visible warning wherever an agent starts on its own. */
+export const NO_CONFIRM_FLAGS = ['--dangerously-skip-permissions', '--full-auto', '--yes-always', '--yolo', '--force']
+
 export const MAX_PARALLEL = 4
 export const DEFAULT_PARALLEL = 2
 /** Agent sessions working at once, in all projects, counting the ones already open. */

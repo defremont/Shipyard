@@ -11,12 +11,14 @@ import {
   resizeSession,
   handleClaudeHook,
   onSessionEvent,
+  trackEventClient,
   terminalModePreamble,
   getPreviews,
 } from '../services/terminalService.js';
 import { getProjects, updateProject } from '../services/projectDiscovery.js';
 import { findOpenConversation, forgetConversation, listConversations } from '../services/claudeConversations.js';
 import * as taskStore from '../services/taskStore.js';
+import * as inbox from '../services/inboxService.js';
 import * as worktreeService from '../services/worktreeService.js';
 import { triggerAutoSync } from '../services/sync/syncEngine.js';
 import * as log from '../services/logService.js';
@@ -205,11 +207,13 @@ export async function terminalWsRoutes(app: FastifyInstance) {
     // whatever it remembered.
     send({ type: 'snapshot', sessions: listSessions() });
     const unsubscribe = onSessionEvent(send);
+    const releaseClient = trackEventClient();
     const keepAlive = setInterval(() => reply.raw.write(': keepalive\n\n'), 25_000);
 
     request.raw.on('close', () => {
       clearInterval(keepAlive);
       unsubscribe();
+      releaseClient();
     });
   });
 
@@ -235,19 +239,28 @@ export async function terminalWsRoutes(app: FastifyInstance) {
   );
 
   // REST: Create a new terminal session
-  app.post<{ Body: { projectId: string; type?: string; cols?: number; rows?: number; taskId?: string; prompt?: string; agent?: string; resume?: string; resumeTitle?: string; label?: string } }>(
+  app.post<{ Body: { projectId: string; type?: string; cols?: number; rows?: number; taskId?: string; prompt?: string; agent?: string; resume?: string; resumeTitle?: string; label?: string; portalActionId?: string } }>(
     '/api/terminal/sessions',
     async (request, reply) => {
       if (!isAvailable()) {
         return reply.status(503).send({ error: 'Integrated terminal not available (node-pty not installed)' });
       }
 
-      const { projectId, type = 'shell', cols = 80, rows = 24, taskId, prompt, agent, resume, resumeTitle, label } = request.body;
+      const { projectId, type = 'shell', cols = 80, rows = 24, taskId, prompt, agent, resume, resumeTitle, label, portalActionId } = request.body;
       // Opened only by the inbox, which builds the read-only launch itself.
       if (type === 'investigate') return reply.status(400).send({ error: 'Unsupported session type' });
       const projects = await getProjects();
       const project = projects.find(p => p.id === projectId);
       if (!project) return reply.status(404).send({ error: 'Project not found' });
+
+      // A run the client asked for through the portal: only one the inbox
+      // service is waiting on, for this very task, and inside the limits.
+      let requestedBy: string | undefined;
+      if (portalActionId) {
+        const claim = await inbox.claimPortalRun(String(portalActionId), projectId, taskId);
+        if (!claim.ok) return reply.status(409).send({ error: claim.error, deferred: claim.deferred });
+        requestedBy = claim.author;
+      }
 
       // A session tied to a task runs in that task's worktree when the
       // worktree-per-task setting is on — that is what lets two agents work
@@ -274,7 +287,7 @@ export async function terminalWsRoutes(app: FastifyInstance) {
       const sessionId = await createSession(
         projectId, project.path, type, cols, rows, project.name, taskId, prompt, agent, cwd, taskLabel,
         resume ? { id: resume, title: resumeTitle } : undefined,
-        label ? { label: String(label).slice(0, 60) } : undefined,
+        label || requestedBy ? { ...(label ? { label: String(label).slice(0, 60) } : {}), ...(requestedBy ? { requestedBy } : {}) } : undefined,
       );
       if (!sessionId) {
         log.error('terminal', 'Failed to create terminal session', `type=${type}`, projectId);
@@ -307,6 +320,7 @@ export async function terminalWsRoutes(app: FastifyInstance) {
         taskNumber: session?.taskNumber,
         summary: session?.summary,
         state: session?.state,
+        requestedBy: session?.requestedBy,
       };
     }
   );

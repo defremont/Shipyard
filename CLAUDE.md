@@ -147,7 +147,7 @@ interface Project {
     nenhum dos dois remove o projeto inteiro)
 **Logs**: GET /api/logs|logs/stats, DELETE /api/logs
 **Busca**: GET /api/search/files|content (`q`, `projectId?` restringe, `prefer?` = projeto aberto, ranqueia primeiro; content aceita `caseSensitive`, `wholeWord`, `regex`, `includeIgnored` e devolve `truncated`, `timedOut`, `elapsedMs`; regex invalida = 400)
-**WhatsApp inbox**: GET/PUT/DELETE /api/inbox (`{ url, token }`; o PUT ja testa com um sync), POST /api/inbox/sync, POST /api/inbox/questions/:demandId/answer (resposta do agente a uma duvida do cliente), GET /api/inbox/deliveries (`?since=`), GET /api/inbox/review (`?summary=1` = so a contagem), PATCH /api/inbox/review/:id, POST /api/inbox/review/:id/approve|discard
+**WhatsApp inbox**: GET/PUT/DELETE /api/inbox (`{ url, token }`; o PUT ja testa com um sync), POST /api/inbox/sync, POST /api/inbox/questions/:demandId/answer (resposta do agente a uma duvida do cliente), POST /api/inbox/portal-run/:actionId/result (`{ state: 'started'|'deferred' | error }`, resposta da janela a um pedido de execucao do cliente), GET /api/inbox/deliveries (`?since=`), GET /api/inbox/review (`?summary=1` = so a contagem), PATCH /api/inbox/review/:id, POST /api/inbox/review/:id/approve|discard
 **Shipyard Cloud**: GET /api/cloud/status, POST /api/cloud/signup|login|logout|sync
 **Agentes**: GET /api/agents (builtins + customizados + `available` por PATH), PUT /api/agents (`{ agents?, defaultAgent? }`)
 **Worktrees**: GET /api/worktrees (config + lista), PUT /api/worktrees (`{ enabled?, basePath? }`),
@@ -1438,6 +1438,49 @@ globais sao mantidas) — usuarios reconectam cada milestone manualmente.
 - A aba chega ao cliente pelo evento SSE `opened` de `/api/terminal/events`
   (e pelo snapshot, para quem estava desconectado). Settings > card do inbox
   mostra "Questions investigated: N" so com N > 0
+
+### Execucao pedida pelo cliente (portal → sessao de agente)
+- **Capacidade perigosa**: e um agente rodando nesta maquina. O inbox so envia
+  pedido ja **aprovado pelo Andre**, e mesmo assim o Shipyard revalida tudo. O
+  sync manda `accepts: [..., 'portal-run']`; `portalActions` pode trazer
+  `{ id, kind: 'run', projectId, taskId, author, approvedAt }` e o ack devolve
+  `portalResults` `{ actionId, ok, state?, error? }`: `state: 'started'` (sessao
+  aberta) ou `'deferred'` (nao deu agora; o inbox reenvia no proximo sync e o id
+  **nao** vai para `portalApplied`). Recusa definitiva = `ok: false` + erro curto
+  em ingles
+- Recusas do server (`refuseRun` em inboxService, repetidas na hora de abrir a
+  sessao): projeto desconhecido, tarefa inexistente, tarefa fora de `todo`/
+  `backlog`, tarefa que ja tem sessao, repositorio (raiz e `subRepos`) com
+  mudancas nao commitadas. Fora disso valem as regras do botao Run
+- `deferred`: terminal indisponivel, nenhuma janela conectada em
+  `/api/terminal/events` (`eventClientCount`), 6 agentes vivos ou 2 sessoes de
+  cliente vivas (`requestedBy`), ou nenhuma resposta em 15 s
+- Fluxo: o sync revalida e publica o evento SSE `portal-run`
+  `{ actionId, projectId, taskId, author }` (o server nao cria abas); o
+  `TerminalPanel` o repassa como `shipyard:portal-run` e `usePortalRunEngine`
+  (Layout) abre a sessao por `runAiResolve` (mesmo caminho do Run: prompt do
+  `ai-resolve`, agente da tarefa ou o padrao, nunca YOLO forcado; se o agente
+  roda sem confirmacao — `NO_CONFIRM_FLAGS` — um toast de aviso diz isso). Um por
+  vez. `POST /api/terminal/sessions` recebe `portalActionId` e chama
+  `claimPortalRun`: so abre para um pedido que o server espera, daquela tarefa,
+  uma vez, dentro dos tetos; a sessao guarda `requestedBy` (autor). A janela
+  responde em `POST /api/inbox/portal-run/:id/result`; `started` grava
+  `portalApplied[id] = { run: true }` na hora (resposta tardia ainda barra uma
+  segunda sessao). O sync espera ate 15 s a resposta e reporta no ack; passou
+  disso, `deferred` e o reenvio acha o resultado (ou nao reenvia o evento ate 2
+  min, para nao abrir duas sessoes)
+- **O prompt nao ganha nada**: e o do botao Run. Atencao: esse prompt ja inclui
+  `task.context`, e comentario do cliente do portal vai para o `context`
+  (`— Client comment`). Texto do cliente chega ao agente por ai-resolve, como
+  chegava no Run manual
+- UI: selo discreto "Requested by client" (`ClientRequestedBadge`) no cartao do
+  board, na linha da TaskRail e no cartao da grade, enquanto a sessao vive
+  (`requestedBy` em `TerminalTabInfo`; `useTaskRequestedBy`). Settings > card do
+  inbox mostra "Client-requested runs: N" so com N > 0
+- Catalogo: cada tarefa leva `createdAt`, `doneAt` (se houver) e `running`
+  (ha sessao viva ligada a tarefa). `running` entra no hash: reconstrucao por
+  isso so depois de 60 s da anterior, e so quando o conjunto mudou; sem
+  mudanca vale o teto de 5 min. Pedido iniciado reenvia o catalogo na hora
 
 ### Contexto privado da tarefa (`task.context`)
 - O quadro do Trello/ClickUp e lido pelo cliente, e `prompt` vai inteiro para o

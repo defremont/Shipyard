@@ -9,6 +9,7 @@ import { useTerminalTabs, type SessionStatus, type TerminalTabInfo } from '@/hoo
 import { WorkQueueChip, openWorkOnTasks } from '@/components/tasks/WorkQueueChip'
 import { sessionLineOf, useWorkRuns } from '@/hooks/useWorkQueue'
 import { SessionStatusIcon } from '@/components/terminals/SessionStatusIcon'
+import { ClientRequestedBadge } from '@/components/tasks/ClientRequestedBadge'
 import { cn } from '@/lib/utils'
 
 /**
@@ -104,6 +105,7 @@ const AgentCard = memo(function AgentCard({ tab, projectName, lines, fill, index
         <span className="min-w-0 flex-1">
           <span className="block truncate text-[13px] font-medium">{tab.label || 'Terminal'}</span>
           <span className="block truncate text-[11px] text-muted-foreground">{projectName}</span>
+          {tab.requestedBy && <ClientRequestedBadge author={tab.requestedBy} className="mt-1" />}
         </span>
         <SquareTerminal className="h-3.5 w-3.5 shrink-0 text-subtle-foreground" />
       </button>

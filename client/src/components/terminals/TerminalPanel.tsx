@@ -58,6 +58,8 @@ interface GlobalTab {
   taskTitle?: string
   customTitle?: string
   summary?: string
+  /** The client who asked for this run through the portal. */
+  requestedBy?: string
 }
 
 /** Fields the server owns. Copied onto the tab whenever a session is read. */
@@ -69,6 +71,7 @@ function labelFieldsOf(session: any): Partial<GlobalTab> {
     customTitle: session?.customTitle,
     summary: session?.summary,
     ...(session?.taskNumber ? { taskNumber: session.taskNumber } : {}),
+    ...(session?.requestedBy ? { requestedBy: session.requestedBy } : {}),
   }
 }
 
@@ -439,6 +442,7 @@ export function TerminalPanel() {
         taskId: tab.taskId,
         status: tabStatus(tab),
         label: [number, detail].filter(Boolean).join(' '),
+        ...(tab.requestedBy ? { requestedBy: tab.requestedBy } : {}),
       }
     }))
   }, [tabs])
@@ -671,7 +675,7 @@ export function TerminalPanel() {
   }, [panelHeight])
 
   // Create a new terminal tab for a given project (or active project)
-  const handleNewTab = useCallback(async (type = 'shell', forProjectId?: string, taskId?: string, prompt?: string, taskNumber?: number, agent?: string, resume?: { id: string; title?: string }, onResult?: (sessionId: string | null) => void, label?: string) => {
+  const handleNewTab = useCallback(async (type = 'shell', forProjectId?: string, taskId?: string, prompt?: string, taskNumber?: number, agent?: string, resume?: { id: string; title?: string }, onResult?: (sessionId: string | null, error?: string) => void, label?: string, portalActionId?: string) => {
     if (!status?.available) {
       toast.error('Integrated terminal not available')
       onResult?.(null)
@@ -697,6 +701,7 @@ export function TerminalPanel() {
         ...(agent ? { agent } : {}),
         ...(resume ? { resume } : {}),
         ...(label ? { label } : {}),
+        ...(portalActionId ? { portalActionId } : {}),
       })
       const tab: GlobalTab = {
         sessionId: session.id,
@@ -736,7 +741,7 @@ export function TerminalPanel() {
       onResult?.(session.id)
     } catch (err: any) {
       toast.error(err.message || 'Failed to create terminal')
-      onResult?.(null)
+      onResult?.(null, err.message)
     }
   }, [status, createSession, aiSessions])
 
@@ -1016,6 +1021,8 @@ export function TerminalPanel() {
         case 'label': handleTabLabel(event.sessionId, event.summary ?? null); break
         case 'exit': handleTabExitRef.current(event.sessionId, event.code); break
         case 'opened': if (event.session) handleSessionOpened(event.session); break
+        // A client asked for a task to run: the portal-run hook (in the Layout) starts it.
+        case 'portal-run': window.dispatchEvent(new CustomEvent('shipyard:portal-run', { detail: event })); break
       }
     }
     return () => source.close()
@@ -1170,8 +1177,8 @@ export function TerminalPanel() {
 
   // Listen for shipyard:open-terminal events (from TerminalLauncher) for ANY project
   useEffect(() => {
-    const handler = (e: CustomEvent<{ projectId: string; type: string; taskId?: string; taskNumber?: number; prompt?: string; agent?: string; resume?: { id: string; title?: string }; onResult?: (sessionId: string | null) => void; label?: string }>) => {
-      handleNewTab(e.detail.type, e.detail.projectId, e.detail.taskId, e.detail.prompt, e.detail.taskNumber, e.detail.agent, e.detail.resume, e.detail.onResult, e.detail.label)
+    const handler = (e: CustomEvent<{ projectId: string; type: string; taskId?: string; taskNumber?: number; prompt?: string; agent?: string; resume?: { id: string; title?: string }; onResult?: (sessionId: string | null, error?: string) => void; label?: string; portalActionId?: string }>) => {
+      handleNewTab(e.detail.type, e.detail.projectId, e.detail.taskId, e.detail.prompt, e.detail.taskNumber, e.detail.agent, e.detail.resume, e.detail.onResult, e.detail.label, e.detail.portalActionId)
     }
     window.addEventListener('shipyard:open-terminal' as any, handler as any)
     return () => window.removeEventListener('shipyard:open-terminal' as any, handler as any)

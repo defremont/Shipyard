@@ -19,7 +19,9 @@ export function useAiResolve() {
     /** The work queue starts many: no toast per task. */
     quiet?: boolean
     /** Called with the new session's id, or null when the session could not be made. */
-    onResult?: (sessionId: string | null) => void
+    onResult?: (sessionId: string | null, error?: string) => void
+    /** The run a client asked for through the portal: the server checks it before opening the session. */
+    portalActionId?: string
   }) => {
     try {
       const { prompt } = await api.getAiResolvePrompt(task.projectId, task.id, options?.feedback)
@@ -33,6 +35,7 @@ export function useAiResolve() {
           prompt,
           ...(agent ? { agent } : {}),
           ...(options?.onResult ? { onResult: options.onResult } : {}),
+          ...(options?.portalActionId ? { portalActionId: options.portalActionId } : {}),
         },
       }))
       if (!options?.quiet) toast.success('AI resolution started')
@@ -44,7 +47,7 @@ export function useAiResolve() {
       }, 1500)
     } catch (err: any) {
       toast.error(err.message || 'Failed to start AI resolution')
-      options?.onResult?.(null)
+      options?.onResult?.(null, err.message)
     }
   }, [queryClient])
 }

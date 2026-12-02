@@ -82,6 +82,8 @@ export interface TerminalSession {
   claudeSessionId?: string;
   /** Claude runs here with --dangerously-skip-permissions */
   yolo?: boolean;
+  /** The client who asked for this run through the portal (already approved by the owner). */
+  requestedBy?: string;
 }
 
 const sessions = new Map<string, TerminalSession>();
@@ -98,7 +100,29 @@ export type SessionEvent =
   | { type: 'exit'; sessionId: string; code: number }
   // A session the server opened on its own (a client question): the window
   // adds its tab, since nothing in the UI asked for it.
-  | { type: 'opened'; session: Omit<TerminalSession, 'pty'> };
+  | { type: 'opened'; session: Omit<TerminalSession, 'pty'> }
+  // A client asked, through the portal, to run a task: a window opens the tab
+  // (the server never creates tabs) and answers to the inbox service.
+  | { type: 'portal-run'; actionId: string; projectId: string; taskId: string; author: string };
+
+/** Windows holding /api/terminal/events open right now: who could open a tab. */
+let eventClients = 0;
+export function eventClientCount(): number {
+  return eventClients;
+}
+/** Call when an event stream opens; the returned function when it closes. */
+export function trackEventClient(): () => void {
+  eventClients++;
+  let done = false;
+  return () => {
+    if (!done) { done = true; eventClients--; }
+  };
+}
+
+/** Ask the open windows to start a task for a client. */
+export function announcePortalRun(run: { actionId: string; projectId: string; taskId: string; author: string }): void {
+  emitSessionEvent({ type: 'portal-run', ...run });
+}
 
 const sessionListeners = new Set<(event: SessionEvent) => void>();
 
@@ -195,7 +219,7 @@ export async function createSession(
   /** Claude Code conversation to pick up (`claude --resume <id>`), and its title */
   resume?: { id: string; title?: string },
   /** Fixed tab name and, for 'investigate', the curl prefix Claude may run unasked. */
-  extra?: { label?: string; answerPrefix?: string },
+  extra?: { label?: string; answerPrefix?: string; requestedBy?: string },
 ): Promise<string | null> {
   if (!nodePty) return null;
 
@@ -300,6 +324,7 @@ export async function createSession(
     projectName: projectName || projectId,
     typeLabel,
     ...(extra?.label ? { customTitle: extra.label } : {}),
+    ...(extra?.requestedBy ? { requestedBy: extra.requestedBy } : {}),
     ...(taskId ? { taskId } : {}),
     ...(task?.title ? { taskTitle: task.title } : {}),
     ...(task?.number ? { taskNumber: task.number } : {}),

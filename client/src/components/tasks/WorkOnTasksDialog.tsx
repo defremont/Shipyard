@@ -12,7 +12,7 @@ import { useAgents, DEFAULT_AGENT_ID } from '@/hooks/useAgents'
 import { useWorktrees } from '@/hooks/useWorktrees'
 import { useTerminalTabs } from '@/hooks/useTerminalTabs'
 import {
-  DEFAULT_PARALLEL, GLOBAL_AGENT_CAP, MAX_PARALLEL, MAX_TASKS_PER_RUN,
+  DEFAULT_PARALLEL, GLOBAL_AGENT_CAP, MAX_PARALLEL, MAX_TASKS_PER_RUN, NO_CONFIRM_FLAGS,
   countActiveAgents, hasActiveRun, selectRunnable, startRun,
 } from '@/hooks/useWorkQueue'
 import { cn } from '@/lib/utils'
@@ -25,7 +25,6 @@ import { cn } from '@/lib/utils'
  */
 
 /** Flags that make an agent act without asking. */
-const NO_CONFIRM_FLAGS = ['--dangerously-skip-permissions', '--full-auto', '--yes-always', '--yolo', '--force']
 
 const milestoneOf = (projectId: string) => {
   try { return localStorage.getItem(`shipyard:milestone:${projectId}`) || 'default' } catch { return 'default' }
