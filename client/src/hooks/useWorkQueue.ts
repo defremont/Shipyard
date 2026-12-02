@@ -277,6 +277,7 @@ export function startRun(o: StartOptions) {
       projectId: o.projectId,
       type: 'ai-manage',
       label: 'Organize',
+      background: true,
       prompt: buildOrganizePrompt(o.projectName, o.projectId, o.milestoneId, Number(window.location.port) === 5421 ? 5420 : (Number(window.location.port) || 5420)),
       ...(o.agent ? { agent: o.agent } : {}),
       onResult: (sessionId: string | null) => {
@@ -321,6 +322,7 @@ export function useWorkQueueEngine() {
       void runRef.current(task, {
         agent: run.agent,
         quiet: true,
+        background: true,
         onResult: (sessionId) => { window.clearTimeout(timeout); resolve(sessionId) },
       })
     })

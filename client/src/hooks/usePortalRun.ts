@@ -57,6 +57,7 @@ export function usePortalRunEngine() {
           const timer = window.setTimeout(() => resolve({ id: null, timedOut: true }), OPEN_TIMEOUT_MS)
           void runRef.current(task, {
             quiet: true,
+            background: true,
             portalActionId: e.actionId,
             portalPublish: e.publish === true,
             onResult: (id, error) => { window.clearTimeout(timer); resolve({ id, error }) },

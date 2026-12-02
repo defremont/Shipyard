@@ -18,6 +18,8 @@ export function useAiResolve() {
     agent?: string
     /** The work queue starts many: no toast per task. */
     quiet?: boolean
+    /** Not asked for by a click: open the tab without switching to it. */
+    background?: boolean
     /** Called with the new session's id, or null when the session could not be made. */
     onResult?: (sessionId: string | null, error?: string) => void
     /** The run a client asked for through the portal: the server checks it before opening the session. */
@@ -38,6 +40,7 @@ export function useAiResolve() {
           ...(agent ? { agent } : {}),
           ...(options?.onResult ? { onResult: options.onResult } : {}),
           ...(options?.portalActionId ? { portalActionId: options.portalActionId } : {}),
+          ...(options?.background ? { background: true } : {}),
         },
       }))
       if (!options?.quiet) toast.success('AI resolution started')

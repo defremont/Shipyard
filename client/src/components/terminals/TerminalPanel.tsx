@@ -675,7 +675,7 @@ export function TerminalPanel() {
   }, [panelHeight])
 
   // Create a new terminal tab for a given project (or active project)
-  const handleNewTab = useCallback(async (type = 'shell', forProjectId?: string, taskId?: string, prompt?: string, taskNumber?: number, agent?: string, resume?: { id: string; title?: string }, onResult?: (sessionId: string | null, error?: string) => void, label?: string, portalActionId?: string) => {
+  const handleNewTab = useCallback(async (type = 'shell', forProjectId?: string, taskId?: string, prompt?: string, taskNumber?: number, agent?: string, resume?: { id: string; title?: string }, onResult?: (sessionId: string | null, error?: string) => void, label?: string, portalActionId?: string, background?: boolean) => {
     if (!status?.available) {
       toast.error('Integrated terminal not available')
       onResult?.(null)
@@ -717,7 +717,14 @@ export function TerminalPanel() {
       }
       setTabs(prev => [...prev, tab])
 
-      if (splitNextTabRef.current) {
+      if (background) {
+        // Opened by the app, not by a click (work queue, client run): it must
+        // not take the screen or the keyboard from the terminal being typed in.
+        // Only an empty pane of the same project takes it, so it is not blank.
+        if (!activeTabIdRef.current && (!scopedRef.current || activeProjectIdRef.current === targetProject)) {
+          setActiveTabId(session.id)
+        }
+      } else if (splitNextTabRef.current) {
         // This tab was created for the split right pane
         splitNextTabRef.current = false
         setSplitSessionId(session.id)
@@ -732,7 +739,7 @@ export function TerminalPanel() {
       } else {
         setActiveTabId(session.id)
       }
-      setIsVisible(true)
+      if (!background) setIsVisible(true)
 
       // Register AI session for UI indicators
       if (taskId && prompt) {
@@ -1177,8 +1184,8 @@ export function TerminalPanel() {
 
   // Listen for shipyard:open-terminal events (from TerminalLauncher) for ANY project
   useEffect(() => {
-    const handler = (e: CustomEvent<{ projectId: string; type: string; taskId?: string; taskNumber?: number; prompt?: string; agent?: string; resume?: { id: string; title?: string }; onResult?: (sessionId: string | null, error?: string) => void; label?: string; portalActionId?: string }>) => {
-      handleNewTab(e.detail.type, e.detail.projectId, e.detail.taskId, e.detail.prompt, e.detail.taskNumber, e.detail.agent, e.detail.resume, e.detail.onResult, e.detail.label, e.detail.portalActionId)
+    const handler = (e: CustomEvent<{ projectId: string; type: string; taskId?: string; taskNumber?: number; prompt?: string; agent?: string; resume?: { id: string; title?: string }; onResult?: (sessionId: string | null, error?: string) => void; label?: string; portalActionId?: string; background?: boolean }>) => {
+      handleNewTab(e.detail.type, e.detail.projectId, e.detail.taskId, e.detail.prompt, e.detail.taskNumber, e.detail.agent, e.detail.resume, e.detail.onResult, e.detail.label, e.detail.portalActionId, e.detail.background)
     }
     window.addEventListener('shipyard:open-terminal' as any, handler as any)
     return () => window.removeEventListener('shipyard:open-terminal' as any, handler as any)

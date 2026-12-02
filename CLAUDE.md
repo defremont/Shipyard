@@ -1392,6 +1392,11 @@ globais sao mantidas) — usuarios reconectam cada milestone manualmente.
   Settings > AI & Integrations (`InboxSettingsCard`)
 
 ### Work on tasks (fila de tarefas com agentes)
+- **Sessao que o app abre sozinho nao toma a tela** (`background: true` em
+  `shipyard:open-terminal`: fila, "Organize" e execucao pedida pelo cliente): a
+  aba entra na fila de abas sem virar a ativa, sem abrir o painel e sem foco —
+  quem digita em outro terminal nao e interrompido. So um pane vazio do mesmo
+  projeto a mostra. Clique do usuario (Run, "+", Resume) continua indo para ela
 - Botao "Work on tasks" na TaskRail ("Work"), no cabecalho do quadro, no da
   grade de agentes e na paleta (`shipyard:work-on-tasks`, `detail.projectId?`).
   O dialogo (`WorkOnTasksDialog`, host no Layout) escolhe projetos, agentes em
