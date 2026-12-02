@@ -1450,7 +1450,7 @@ globais sao mantidas) — usuarios reconectam cada milestone manualmente.
   em ingles
 - Recusas do server (`refuseRun` em inboxService, repetidas na hora de abrir a
   sessao): projeto desconhecido, tarefa inexistente, tarefa fora de `todo`/
-  `backlog`, tarefa que ja tem sessao, repositorio (raiz e `subRepos`) com
+  `backlog`, tarefa que ja tem sessao, repositorio raiz do projeto (sub-repos nao contam: uma pasta de cliente tem varios e qualquer um sujo bloqueava) com
   mudancas nao commitadas. Fora disso valem as regras do botao Run
 - `deferred`: terminal indisponivel, nenhuma janela conectada em
   `/api/terminal/events` (`eventClientCount`), 6 agentes vivos ou 2 sessoes de

@@ -565,10 +565,9 @@ async function refuseRun(projectId: string, taskId: string): Promise<string | nu
   if (!task || task.projectId !== projectId) return 'task not found in this project';
   if (task.status !== 'todo' && task.status !== 'backlog') return 'task is not in To Do or Backlog';
   if (listSessions().some(s => s.taskId === taskId)) return 'task already has a session';
-  const repos = [
-    ...(project.isGitRepo ? [project.path] : []),
-    ...(project.subRepos || []).map(sub => join(project.path, sub)),
-  ];
+  // Only the project's own repository: a client folder holds a dozen unrelated sub-repos,
+  // and any of them being dirty must not block a task that does not touch it.
+  const repos = project.isGitRepo ? [project.path] : [];
   for (const path of repos) {
     try {
       if ((await gitService.getStatus(path)).files.length > 0) return 'repository has uncommitted changes';
