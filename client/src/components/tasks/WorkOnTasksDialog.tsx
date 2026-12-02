@@ -12,14 +12,14 @@ import { useAgents, DEFAULT_AGENT_ID } from '@/hooks/useAgents'
 import { useWorktrees } from '@/hooks/useWorktrees'
 import { useTerminalTabs } from '@/hooks/useTerminalTabs'
 import {
-  DEFAULT_PARALLEL, GLOBAL_AGENT_CAP, MAX_PARALLEL, MAX_TASKS_PER_RUN, NO_CONFIRM_FLAGS,
-  countActiveAgents, hasActiveRun, selectRunnable, startRun,
+  DEFAULT_PARALLEL, GLOBAL_AGENT_CAP, MAX_PARALLEL, MAX_TRIAGE, NO_CONFIRM_FLAGS,
+  countActiveAgents, hasActiveRun, selectForRun, startRun,
 } from '@/hooks/useWorkQueue'
 import { cn } from '@/lib/utils'
 
 /**
  * Confirmation for "Work on tasks": which projects, how many agents at once,
- * whether to order the backlog first. Lives in the Layout (like AiResolveHost)
+ * whether the triage also orders the backlog. Lives in the Layout (like AiResolveHost)
  * because the palette that can open it unmounts on close. Open it with
  * `shipyard:work-on-tasks` and `detail: { projectId? }`.
  */
@@ -49,7 +49,7 @@ export function WorkOnTasksDialog({ open, initialProjectId, onOpenChange }: { op
 
   const [selected, setSelected] = useState<string[]>([])
   const [parallel, setParallel] = useState(DEFAULT_PARALLEL)
-  const [organize, setOrganize] = useState(true)
+  const [reorder, setReorder] = useState(true)
   const [agent, setAgent] = useState<string | undefined>()
   const [anyway, setAnyway] = useState(false)
 
@@ -57,7 +57,7 @@ export function WorkOnTasksDialog({ open, initialProjectId, onOpenChange }: { op
     if (!open) return
     setSelected(initialProjectId ? [initialProjectId] : [])
     setParallel(DEFAULT_PARALLEL)
-    setOrganize(true)
+    setReorder(true)
     setAgent(undefined)
     setAnyway(false)
   }, [open, initialProjectId])
@@ -92,9 +92,9 @@ export function WorkOnTasksDialog({ open, initialProjectId, onOpenChange }: { op
 
   const rows = chosen.map((project, i) => {
     const tasks = taskQueries[i]?.data
-    const { ready, skipped } = tasks ? selectRunnable(tasks, tabs) : { ready: [], skipped: [] }
+    const { candidates: fresh, blocked } = tasks ? selectForRun(tasks, tabs) : { candidates: [], blocked: [] }
     const uncommitted = (gitQueries[i]?.data?.repos || []).reduce((n, r) => n + r.uncommitted, 0)
-    return { project, tasks, ready, skipped, uncommitted, busy: hasActiveRun(project.id) }
+    return { project, tasks, fresh, blocked, uncommitted, busy: hasActiveRun(project.id) }
   })
 
   const noGit = chosen.filter(p => !p.isGitRepo && !(p.subRepos?.length))
@@ -117,7 +117,7 @@ export function WorkOnTasksDialog({ open, initialProjectId, onOpenChange }: { op
   const noConfirm = agentDef ? NO_CONFIRM_FLAGS.find(f => (agentDef.args || '').includes(f)) : undefined
 
   const loading = taskQueries.some(q => q.isLoading)
-  const withWork = rows.filter(r => r.ready.length > 0 && !r.busy)
+  const withWork = rows.filter(r => (r.fresh.length > 0 || r.blocked.length > 0) && !r.busy)
   const canStart = chosen.length > 0 && !loading && withWork.length > 0 && slots > 0
     && (uncommittedTotal === 0 || anyway)
 
@@ -132,9 +132,9 @@ export function WorkOnTasksDialog({ open, initialProjectId, onOpenChange }: { op
         milestoneId: milestoneOf(r.project.id),
         agent,
         parallel: Math.min(effectiveParallel, Math.max(1, slots)),
-        organize,
-        tasks: r.ready.map(t => ({ id: t.id, number: t.number, title: t.title })),
-        skipped: r.skipped,
+        reorder,
+        candidates: r.fresh.map(t => ({ id: t.id, number: t.number, title: t.title })),
+        blocked: r.blocked.map(t => ({ id: t.id, number: t.number, title: t.title })),
       })
     }
     onOpenChange(false)
@@ -200,11 +200,15 @@ export function WorkOnTasksDialog({ open, initialProjectId, onOpenChange }: { op
           {running} already running, {slots} slot{slots === 1 ? '' : 's'} left (limit {GLOBAL_AGENT_CAP} agents at once)
         </p>
 
-        {/* Organize */}
+        {/* Triage */}
         <div>
-          <Checkbox checked={organize} onChange={setOrganize} label="Organize first" />
+          <p className="mb-1.5 text-[11px] text-subtle-foreground">
+            A triage runs first. Tasks an agent can finish alone start right away; the others go to one
+            "Questions" agent, and each one starts once you answer.
+          </p>
+          <Checkbox checked={reorder} onChange={setReorder} label="Also reorder the list" />
           <p className="ml-[22px] mt-0.5 text-[11px] text-subtle-foreground">
-            Orders the backlog, groups related tasks and estimates effort before starting.
+            Groups related tasks and estimates effort.
           </p>
         </div>
 
@@ -213,19 +217,19 @@ export function WorkOnTasksDialog({ open, initialProjectId, onOpenChange }: { op
           <div key={r.project.id} className="rounded-md border px-3 py-2">
             <p className="mb-1 text-[11px] text-subtle-foreground">
               {rows.length > 1 && <span className="text-muted-foreground">{r.project.name} · </span>}
-              {r.busy ? 'A run is already open for this project' : `Will start${organize ? ' (order may change)' : ''}`}
+              {r.busy ? 'A run is already open for this project' : r.fresh.length ? `To triage: ${r.fresh.length}` : 'Nothing new to triage'}
             </p>
-            {!r.busy && r.ready.slice(0, effectiveParallel).map(t => (
+            {!r.busy && r.fresh.slice(0, 4).map(t => (
               <p key={t.id} className="truncate text-xs"><span className="tabular-nums text-muted-foreground">#{t.number} </span>{t.title}</p>
             ))}
-            {!r.busy && r.ready.length === 0 && !r.tasks && <p className="text-xs text-subtle-foreground">Loading…</p>}
-            {!r.busy && r.ready.length === 0 && r.tasks && <p className="text-xs text-subtle-foreground">No task in To Do with a description.</p>}
-            {!r.busy && r.ready.length > effectiveParallel && (
-              <p className="mt-0.5 text-[11px] text-subtle-foreground">Then {r.ready.length - effectiveParallel} more{r.ready.length === MAX_TASKS_PER_RUN ? ` (limit ${MAX_TASKS_PER_RUN} per run)` : ''}</p>
+            {!r.busy && !r.tasks && <p className="text-xs text-subtle-foreground">Loading…</p>}
+            {!r.busy && r.tasks && !r.fresh.length && !r.blocked.length && <p className="text-xs text-subtle-foreground">No task in To Do without a session.</p>}
+            {!r.busy && r.fresh.length > 4 && (
+              <p className="mt-0.5 text-[11px] text-subtle-foreground">And {r.fresh.length - 4} more{r.fresh.length === MAX_TRIAGE ? ` (limit ${MAX_TRIAGE} per triage)` : ''}</p>
             )}
-            {r.skipped.length > 0 && (
-              <p className="mt-0.5 truncate text-[11px] text-subtle-foreground">
-                Skipped: {r.skipped.map(s => `${s.number != null ? `#${s.number} ` : ''}${s.reason}`).join(', ')}
+            {!r.busy && r.blocked.length > 0 && (
+              <p className="mt-0.5 truncate text-[11px] text-warning">
+                Waiting for answers: {r.blocked.map(t => `#${t.number}`).join(', ')}
               </p>
             )}
           </div>

@@ -4,10 +4,13 @@ import { api } from '@/lib/api'
 import { useAiResolve } from '@/hooks/useAiResolve'
 import { terminalTabsStore, useTerminalTabs, type TerminalTabInfo } from '@/hooks/useTerminalTabs'
 import type { Task } from '@/hooks/useTasks'
+import { buildQuestionsPrompt, buildTriagePrompt } from '@/lib/workPrompts'
 
 /**
- * "Work on tasks": a queue of To Do tasks started as agent sessions, a few at
- * a time. It lives in the client (the server has no queue): state in a small
+ * "Work on tasks": every run starts with a triage session that tells apart the
+ * tasks an agent can finish alone from those that need an answer. The first
+ * ones form a queue of agent sessions, a few at a time; the others go to one
+ * "Questions" session and join the queue as they are answered. It lives in the client (the server has no queue): state in a small
  * store, saved to localStorage so a refresh keeps it. Closing Shipyard pauses
  * it for good — the sessions already open keep running on the server.
  *
@@ -26,6 +29,8 @@ export const DEFAULT_PARALLEL = 2
 export const GLOBAL_AGENT_CAP = 6
 /** Tasks one run takes from the list. */
 export const MAX_TASKS_PER_RUN = 10
+/** Tasks one triage looks at: more than a run takes, since some will be blocked. */
+export const MAX_TRIAGE = 20
 /** Gap between two launches, the same wait useAiResolve gives the server. */
 const LAUNCH_GAP_MS = 1500
 /** A session started a moment ago may not be in the tab list yet. */
@@ -43,6 +48,7 @@ export interface QueuedTask { id: string; number?: number; title: string }
 
 export interface WorkRun {
   projectId: string
+  projectName?: string
   milestoneId: string
   agent?: string
   parallel: number
@@ -52,6 +58,13 @@ export interface WorkRun {
   organizeSessionId?: string
   organizeStartedAt?: number
   queue: QueuedTask[]
+  /** Handed to the triage session; the queue is built from them when it ends. */
+  candidates?: QueuedTask[]
+  /** Waiting for an answer. Each one joins the queue when its blocker is cleared. */
+  blocked?: QueuedTask[]
+  /** Set when a run starts with only blocked tasks: the questions session opens on the first tick. */
+  needsQuestions?: boolean
+  questionsSessionId?: string
   started: { taskId: string; number?: number; title: string; sessionId: string; at: number }[]
   /** Tasks the run holds in all: started + still queued. */
   total: number
@@ -64,7 +77,7 @@ export interface WorkRun {
   idleSince?: number
 }
 
-export type WorkState = 'organizing' | 'starting' | 'running' | 'waiting' | 'review' | 'paused' | 'stopped' | 'error'
+export type WorkState = 'organizing' | 'starting' | 'running' | 'waiting' | 'blocked' | 'review' | 'paused' | 'stopped' | 'error'
 
 export interface WorkRunView extends WorkRun {
   state: WorkState
@@ -117,22 +130,36 @@ const hasLiveSession = (tabs: TerminalTabInfo[], taskId: string) =>
   tabs.some(t => t.taskId === taskId && t.status !== 'exited')
 
 /**
- * The To Do tasks a run would take, in board order: not the ones that already
- * have a session, and not the ones with no description (listed apart).
+ * The To Do tasks of a run, in board order, without the ones that already have
+ * a session. `blocked` already carry open questions; `candidates` go to the
+ * triage, which also asks about the ones with no description.
  */
-export function selectRunnable(tasks: Task[], tabs: TerminalTabInfo[]): { ready: Task[]; skipped: WorkRun['skipped'] } {
-  const todo = tasks.filter(t => t.status === 'todo').sort((a, b) => a.order - b.order)
-  const ready: Task[] = []
-  const skipped: WorkRun['skipped'] = []
-  for (const task of todo) {
-    if (hasLiveSession(tabs, task.id)) continue
-    if (!task.description?.trim()) {
-      skipped.push({ number: task.number, title: task.title, reason: 'no description' })
-      continue
-    }
-    ready.push(task)
+export function selectForRun(tasks: Task[], tabs: TerminalTabInfo[]): { candidates: Task[]; blocked: Task[] } {
+  const todo = tasks
+    .filter(t => t.status === 'todo' && !hasLiveSession(tabs, t.id))
+    .sort((a, b) => a.order - b.order)
+  return {
+    candidates: todo.filter(t => !t.blocker).slice(0, MAX_TRIAGE),
+    blocked: todo.filter(t => t.blocker),
   }
-  return { ready: ready.slice(0, MAX_TASKS_PER_RUN), skipped }
+}
+
+const toQueued = (t: Task): QueuedTask => ({ id: t.id, number: t.number, title: t.title })
+
+/** After the triage: what starts, what waits for an answer, what cannot be run. */
+function splitTriaged(tasks: Task[], wanted: QueuedTask[], tabs: TerminalTabInfo[]) {
+  const ids = new Set(wanted.map(t => t.id))
+  const mine = tasks
+    .filter(t => ids.has(t.id) && t.status === 'todo' && !hasLiveSession(tabs, t.id))
+    .sort((a, b) => a.order - b.order)
+  const skipped: WorkRun['skipped'] = mine
+    .filter(t => !t.blocker && !t.description?.trim())
+    .map(t => ({ number: t.number, title: t.title, reason: 'no description' }))
+  return {
+    ready: mine.filter(t => !t.blocker && t.description?.trim()).slice(0, MAX_TASKS_PER_RUN).map(toQueued),
+    blocked: mine.filter(t => t.blocker),
+    skipped,
+  }
 }
 
 /** Agent sessions that count against the global cap: working or asking, plus a task's session of an agent that reports nothing. */
@@ -166,7 +193,10 @@ function viewOf(run: WorkRun, tabs: TerminalTabInfo[], now: number): WorkRunView
   else if (run.phase === 'organizing') state = organizeTab?.status === 'question' ? 'waiting' : 'organizing'
   else if (run.paused) state = 'paused'
   else if (launching.has(run.projectId) && run.started.length < run.parallel) state = 'starting'
-  else if (!queued && !working && !asking) state = 'review'
+  else if (!queued && !working && !asking) {
+    const questions = run.questionsSessionId ? byId.get(run.questionsSessionId) : undefined
+    state = !run.blocked?.length ? 'review' : questions?.status === 'question' ? 'waiting' : 'blocked'
+  }
   else if (asking && !working) state = 'waiting'
   else state = 'running'
   return { ...run, state, working, asking, queued, toReview }
@@ -207,7 +237,8 @@ function subscribeAll(listener: () => void) {
 /** "#123 · 2 of 7" for a card in the agents grid, or null when no run owns the session. */
 export function sessionLineOf(views: WorkRunView[], sessionId: string): string | null {
   for (const run of views) {
-    if (run.organizeSessionId === sessionId) return 'Organizing the backlog'
+    if (run.organizeSessionId === sessionId) return 'Triaging the tasks'
+    if (run.questionsSessionId === sessionId) return 'Collecting answers'
     const i = run.started.findIndex(e => e.sessionId === sessionId)
     if (i >= 0) {
       const e = run.started[i]
@@ -219,27 +250,12 @@ export function sessionLineOf(views: WorkRunView[], sessionId: string): string |
 
 // ── Actions ─────────────────────────────────────────────────────────────
 
-export function buildOrganizePrompt(projectName: string, projectId: string, milestoneId: string, port = 5420): string {
-  const milestone = milestoneId && milestoneId !== 'default' ? ` (milestoneId: ${milestoneId})` : ''
-  return [
-    `# Organize the To Do list: ${projectName}`,
-    '',
-    `Project ID: ${projectId}${milestone}`,
-    '',
-    'Use the Shipyard MCP tools: list_tasks (status todo), get_task, bulk_update_tasks, reorder_tasks. If they are not available, use the REST API at http://localhost:' + port + ' (GET /api/projects/' + projectId + '/tasks, PUT .../tasks/<id>, POST .../tasks/reorder with {"taskIds": [...]}).',
-    '',
-    '1. Read the To Do tasks (title, description, technical notes).',
-    '2. Put them in the order they should be done: what others depend on first, urgent and high priority early, and tasks that touch the same part of the code next to each other.',
-    '3. Give an effort (1, 2, 3, 5 or 8) only to tasks that have none.',
-    '4. Save the order with reorder_tasks, listing every To Do task id of this project' + (milestone ? ' and milestone' : '') + '.',
-    '',
-    'Do not change status, title, description or priority. Do not edit code. Do not start any task: another process starts them after you. Finish with one line saying what you moved.',
-  ].join('\n')
-}
-
 export function hasActiveRun(projectId: string): boolean {
   const run = runs[projectId]
-  return !!run && run.phase !== 'stopped' && !(run.phase === 'running' && !run.queue.length && !run.started.length)
+  if (!run || run.phase === 'stopped') return false
+  // Nothing left to launch: finished, or only unanswered tasks (a new run picks
+  // those up again from their blockers).
+  return !(run.phase === 'running' && !run.queue.length && (!run.started.length || !!run.blocked?.length))
 }
 
 export interface StartOptions {
@@ -248,45 +264,73 @@ export interface StartOptions {
   milestoneId: string
   agent?: string
   parallel: number
-  organize: boolean
-  tasks: QueuedTask[]
-  skipped: WorkRun['skipped']
+  /** The triage also reorders the To Do list. */
+  reorder: boolean
+  candidates: QueuedTask[]
+  /** Already carrying open questions from an earlier run. */
+  blocked: QueuedTask[]
+}
+
+/** The port the agents reach the API on. */
+function apiPort(): number {
+  const port = Number(window.location.port)
+  return port === 5421 ? 5420 : (port || 5420)
+}
+
+/** A session of the run itself (triage, questions): it opens without taking the screen. */
+function openRunSession(run: { projectId: string; agent?: string }, label: string, prompt: string, onResult: (sessionId: string | null) => void) {
+  window.dispatchEvent(new CustomEvent('shipyard:open-terminal', {
+    detail: {
+      projectId: run.projectId,
+      type: 'ai-manage',
+      label,
+      background: true,
+      prompt,
+      ...(run.agent ? { agent: run.agent } : {}),
+      onResult,
+    },
+  }))
+}
+
+/** One session asks for everything the blocked tasks need. */
+function askQuestions(projectId: string, blocked: Task[]) {
+  const run = runs[projectId]
+  if (!run || !blocked.length) return
+  const prompt = buildQuestionsPrompt(run.projectName || projectId, projectId, blocked, apiPort())
+  openRunSession(run, 'Questions', prompt, sessionId => {
+    if (sessionId) patch(projectId, { questionsSessionId: sessionId })
+  })
 }
 
 export function startRun(o: StartOptions) {
   const now = Date.now()
+  const triage = o.candidates.length > 0
   const run: WorkRun = {
     projectId: o.projectId,
+    projectName: o.projectName,
     milestoneId: o.milestoneId,
     ...(o.agent ? { agent: o.agent } : {}),
     parallel: Math.min(MAX_PARALLEL, Math.max(1, o.parallel)),
-    phase: o.organize ? 'organizing' : 'running',
+    phase: triage ? 'organizing' : 'running',
     paused: false,
-    queue: o.organize ? [] : o.tasks,
+    queue: [],
+    candidates: o.candidates,
+    blocked: o.blocked,
     started: [],
-    total: o.tasks.length,
-    skipped: o.skipped,
+    total: o.candidates.length,
+    skipped: [],
     startedAt: now,
-    ...(o.organize ? { organizeStartedAt: now } : {}),
+    ...(triage ? { organizeStartedAt: now } : { needsQuestions: true }),
   }
   runs = { ...runs, [o.projectId]: run }
   emit()
-  if (!o.organize) return
-  window.dispatchEvent(new CustomEvent('shipyard:open-terminal', {
-    detail: {
-      projectId: o.projectId,
-      type: 'ai-manage',
-      label: 'Organize',
-      background: true,
-      prompt: buildOrganizePrompt(o.projectName, o.projectId, o.milestoneId, Number(window.location.port) === 5421 ? 5420 : (Number(window.location.port) || 5420)),
-      ...(o.agent ? { agent: o.agent } : {}),
-      onResult: (sessionId: string | null) => {
-        // No session: skip the organizing and work on the list as it stands.
-        if (sessionId) patch(o.projectId, { organizeSessionId: sessionId })
-        else patch(o.projectId, { organizeStartedAt: 0 })
-      },
-    },
-  }))
+  if (!triage) return
+  const prompt = buildTriagePrompt(o.projectName, o.projectId, o.milestoneId, o.candidates, o.reorder, apiPort())
+  openRunSession(run, 'Triage', prompt, sessionId => {
+    // No session: skip the triage and work on the list as it stands.
+    if (sessionId) patch(o.projectId, { organizeSessionId: sessionId })
+    else patch(o.projectId, { organizeStartedAt: 0 })
+  })
 }
 
 export const pauseRun = (projectId: string) => patch(projectId, { paused: true })
@@ -356,19 +400,56 @@ export function useWorkQueueEngine() {
         const over = tab ? (tab.status === 'finished' || tab.status === 'idle' || tab.status === 'exited') : !!current.organizeSessionId
         const timedOut = now - (current.organizeStartedAt || now) > ORGANIZE_TIMEOUT_MS
         if (!failedToStart && !over && !timedOut) return
-        // Organizing is over: take the list as it now is. The session stays open for the user to read.
+        // Triage is over: split what it looked at. The session stays open for the user to read.
         try {
           const tasks = await fetchTasksFresh(projectId, current.milestoneId)
-          const { ready, skipped } = selectRunnable(tasks, terminalTabsStore.get())
-          patch(projectId, {
-            phase: 'running',
-            queue: ready.map(t => ({ id: t.id, number: t.number, title: t.title })),
-            total: ready.length,
-            skipped,
-          })
+          const { ready, blocked, skipped } = splitTriaged(tasks, current.candidates || [], terminalTabsStore.get())
+          const earlier = new Set((current.blocked || []).map(t => t.id))
+          const allBlocked = [...tasks.filter(t => earlier.has(t.id) && t.status === 'todo' && t.blocker), ...blocked]
+          patch(projectId, { phase: 'running', queue: ready, blocked: allBlocked.map(toQueued), total: ready.length, skipped })
+          askQuestions(projectId, allBlocked)
           if (!ready.length) patch(projectId, { idleSince: now })
         } catch { /* try again next tick */ }
         return
+      }
+
+      // A run that began with nothing but blocked tasks skips the triage.
+      if (current.needsQuestions) {
+        if (now - bootedAt < BOOT_GRACE_MS && current.startedAt < bootedAt) return
+        try {
+          const tasks = await fetchTasksFresh(projectId, current.milestoneId)
+          const ids = new Set((current.blocked || []).map(t => t.id))
+          patch(projectId, { needsQuestions: false })
+          askQuestions(projectId, tasks.filter(t => ids.has(t.id) && t.blocker))
+        } catch { /* try again next tick */ }
+        return
+      }
+
+      // Answered tasks join the queue by themselves.
+      if (current.phase === 'running' && current.blocked?.length) {
+        try {
+          const tasks = await fetchTasks(projectId, current.milestoneId)
+          const byId = new Map(tasks.map(t => [t.id, t]))
+          const still: QueuedTask[] = []
+          const freed: QueuedTask[] = []
+          const dropped: WorkRun['skipped'] = []
+          for (const entry of current.blocked) {
+            const t = byId.get(entry.id)
+            if (!t || t.status !== 'todo') continue
+            if (t.blocker) still.push(entry)
+            else if (!t.description?.trim()) dropped.push({ number: t.number, title: t.title, reason: 'no description' })
+            else freed.push(toQueued(t))
+          }
+          if (still.length !== current.blocked.length) {
+            patch(projectId, r => ({
+              blocked: still,
+              queue: [...r.queue, ...freed],
+              total: r.total + freed.length,
+              skipped: [...r.skipped, ...dropped],
+            }))
+            return
+          }
+        } catch { /* the next tick looks again */ }
       }
 
       if (current.phase !== 'running' || current.paused || !current.queue.length || launching.has(projectId)) return
@@ -435,7 +516,7 @@ export function useWorkQueueEngine() {
           }
           if (!run.idleSince) { patch(run.projectId, { idleSince: now }); continue }
           const allSeen = run.started.every(e => run.snap?.[e.taskId]?.status === 'done') && view.toReview === 0
-          if (allSeen && run.started.length && now - run.idleSince > 15_000) remove(run.projectId)
+          if (allSeen && run.started.length && !run.blocked?.length && now - run.idleSince > 15_000) remove(run.projectId)
         }
       } finally {
         busy = false

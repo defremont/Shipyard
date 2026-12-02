@@ -228,6 +228,8 @@ export function updateTask(projectId: string, taskId: string, data: Partial<Omit
       ...applyStatusTimestamps(tasks[idx], data.status, now),
       updatedAt: onlySeen ? tasks[idx].updatedAt : now,
     };
+    // A finished task has no open questions left.
+    if (data.status === 'done') delete tasks[idx].blocker;
     if ((data as any).effort === null) {
       delete tasks[idx].effort;
       delete tasks[idx].effortSource;
@@ -235,6 +237,48 @@ export function updateTask(projectId: string, taskId: string, data: Partial<Omit
     }
     await writeTasks(projectId, tasks);
     return tasks[idx];
+  });
+}
+
+export interface BlockerInput { questions: string; waitingOn?: string; message?: string }
+
+/** Marks what a task is waiting for. */
+export function setBlocker(projectId: string, taskId: string, input: BlockerInput): Promise<Task | null> {
+  return withLock(projectId, async () => {
+    const tasks = await readTasks(projectId);
+    const task = tasks.find(t => t.id === taskId);
+    if (!task) return null;
+    const now = new Date().toISOString();
+    task.blocker = {
+      questions: input.questions,
+      ...(input.waitingOn ? { waitingOn: input.waitingOn } : {}),
+      ...(input.message ? { message: input.message } : {}),
+      askedAt: now,
+    };
+    task.updatedAt = now;
+    await writeTasks(projectId, tasks);
+    return task;
+  });
+}
+
+/**
+ * Unblocks a task. The answer goes to the private `context` (never to the
+ * prompt, which is pushed to the client's board), next to what was asked.
+ */
+export function resolveBlocker(projectId: string, taskId: string, answer?: string): Promise<Task | null> {
+  return withLock(projectId, async () => {
+    const tasks = await readTasks(projectId);
+    const task = tasks.find(t => t.id === taskId);
+    if (!task) return null;
+    const now = new Date().toISOString();
+    if (answer) {
+      const text = task.blocker ? `Asked: ${task.blocker.questions}\nAnswer: ${answer}` : answer;
+      task.context = appendPromptSection(task.context, `— Answer ${now.replace('T', ' ').slice(0, 16)}`, text);
+    }
+    delete task.blocker;
+    task.updatedAt = now;
+    await writeTasks(projectId, tasks);
+    return task;
   });
 }
 
@@ -288,6 +332,7 @@ export function bulkUpdateTasks(
         ...applyStatusTimestamps(tasks[i], data.status, now),
         updatedAt: now,
       };
+      if (data.status === 'done') delete tasks[i].blocker;
       updated++;
     }
     if (updated > 0) await writeTasks(projectId, tasks);
@@ -466,6 +511,7 @@ export function replaceTasks(projectId: string, incoming: Partial<Task>[], miles
         context: t.context ?? existing?.context,
         rootCause: t.rootCause ?? existing?.rootCause,
         resolution: t.resolution ?? existing?.resolution,
+        blocker: status === 'done' ? undefined : t.blocker ?? existing?.blocker,
         attachments: t.attachments ?? existing?.attachments,
         comments: t.comments ?? existing?.comments,
         worktreePath: t.worktreePath ?? existing?.worktreePath,

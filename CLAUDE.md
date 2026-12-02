@@ -68,6 +68,7 @@ interface Task {
   context?: string;         // privado: nunca sai para Trello/ClickUp/Sheets (ver "Contexto privado")
   rootCause?: string;       // task done de bug/problema: por que aconteceu (ver "Resolucao da tarefa")
   resolution?: string;      // task done: o que foi feito
+  blocker?: { questions: string; waitingOn?: string; message?: string; askedAt: string }; // o que falta
   agent?: string;           // qual CLI roda a task (id do agentRegistry; vazio = default)
   worktreePath?: string;    // worktree isolada onde o agente roda (worktree-per-task)
   worktreeBranch?: string;  // branch checada nessa worktree
@@ -118,7 +119,7 @@ interface Project {
 
 **Projetos**: GET /api/projects, PATCH /:id, POST scan/add/remove/refresh
 **Milestones**: GET/POST /:id/milestones, PUT/DELETE /:id/milestones/:mid
-**Tarefas**: GET /api/tasks/all, GET/POST /:id/tasks, PUT/DELETE /:id/tasks/:tid, POST /:id/tasks/reorder, POST /:id/tasks/replace, POST /:id/tasks/:tid/note, GET /:id/tasks/forecast, POST /:id/tasks/effort/apply
+**Tarefas**: GET /api/tasks/all, GET/POST /:id/tasks, PUT/DELETE /:id/tasks/:tid, POST /:id/tasks/reorder, POST /:id/tasks/replace, POST /:id/tasks/:tid/note, PUT /:id/tasks/:tid/blocker, POST /:id/tasks/:tid/blocker/resolve, GET /:id/tasks/forecast, POST /:id/tasks/effort/apply
 **Git**: GET /:id/git/pending (todos os repos do projeto), GET /:id/git/status|diff|log|branches|commit-diff|main-commit|task-review, POST /:id/git/stage|stage-all|unstage|commit|push|pull|discard|discard-all (all accept optional `subrepo` param for multi-repo projects)
 **Files**: GET /:id/files/tree|content, PUT /:id/files/content, DELETE /:id/files, POST /:id/files/open-folder
 **Terminais**: POST /api/terminals/launch|folder (nativos), POST /api/terminal/sessions/:id/open-path (caminho clicado no terminal), GET /api/terminal/previews (ultimas linhas de cada sessao), GET/POST/PATCH/DELETE /api/terminal/sessions (integrado; PATCH renomeia a aba; POST aceita `resume` + `resumeTitle`), GET /api/terminal/conversations?projectId= (conversas do Claude para retomar), POST /api/terminal/sessions/:id/clipboard-image, WS /ws/terminal/:id, GET /api/terminal/events (SSE: estado de todas as sessoes), POST /api/terminal/hook/:id (hooks do Claude Code)
@@ -1393,31 +1394,44 @@ globais sao mantidas) — usuarios reconectam cada milestone manualmente.
 
 ### Work on tasks (fila de tarefas com agentes)
 - **Sessao que o app abre sozinho nao toma a tela** (`background: true` em
-  `shipyard:open-terminal`: fila, "Organize" e execucao pedida pelo cliente): a
+  `shipyard:open-terminal`: fila, "Triage", "Questions" e execucao pedida pelo cliente): a
   aba entra na fila de abas sem virar a ativa, sem abrir o painel e sem foco —
   quem digita em outro terminal nao e interrompido. So um pane vazio do mesmo
   projeto a mostra. Clique do usuario (Run, "+", Resume) continua indo para ela
 - Botao "Work on tasks" na TaskRail ("Work"), no cabecalho do quadro, no da
   grade de agentes e na paleta (`shipyard:work-on-tasks`, `detail.projectId?`).
   O dialogo (`WorkOnTasksDialog`, host no Layout) escolhe projetos, agentes em
-  paralelo (1 a 4, padrao 2), "Organize first" e o agente (o padrao de
+  paralelo (1 a 4, padrao 2), "Also reorder the list" e o agente (o padrao de
   `/api/agents`; se os args tiverem flag sem confirmacao — `--dangerously-skip-permissions`,
   `--full-auto`, `--yolo`... — uma linha de aviso diz isso: o builtin Claude ja e YOLO)
 - A fila vive **no cliente** (`hooks/useWorkQueue.ts`, store + `localStorage`
   `shipyard:work-queue`; o motor `useWorkQueueEngine` roda no Layout). Fechar o
   Shipyard pausa a fila; as sessoes seguem no server
-- Organizar = sessao `ai-manage` com aba "Organize" (`label` no POST de sessoes
-  vira `customTitle`) que reordena o To Do por MCP; "agrupar" so deixa
-  tarefas relacionadas vizinhas, sem campo novo. Termina quando a sessao chega a
-  `finished`; so entao a fila e montada
-- Limites: so tarefas `todo` com descricao (sem descricao pula e lista), 10 por
-  execucao, 6 agentes **trabalhando** no total (`countActiveAgents`: `busy`,
+- **Triagem sempre** (decisao de 2026-12-02): sessao `ai-manage` com aba
+  "Triage" olha ate 20 tarefas `todo` e marca com `blocker` as que um agente nao
+  termina sozinho (decisao do dono, dado/acesso de terceiro, acao humana);
+  reordenar e estimar esforco e opcional. Termina quando a sessao chega a
+  `finished`; so entao a fila e montada, so com as tarefas olhadas. Agente que
+  nao informa estado segura a fila ate fechar a aba ou 20 min
+- **Um agente de perguntas por projeto** (aba "Questions"): pergunta tudo junto,
+  grava com `blocker/resolve` e, no que depende de terceiros, deixa a mensagem
+  pronta (nunca envia). Tarefa desbloqueada entra na fila sozinha. Estado do
+  chip `blocked` ("N waiting for answers") quando so restam essas; um novo Work
+  pode substituir essa execucao
+- `task.blocker` so muda pelas rotas `blocker` (o PUT da task ignora o campo),
+  some quando a task vira done e `replaceTasks` o copia do `existing`. A resposta
+  vai para o `context` como `— Answer` (nunca para o `prompt`, que segue ao
+  Trello). No app: selo no cartao e na TaskRail, e `TaskBlockerCard` no
+  TaskViewer (responder, copiar a mensagem, desbloquear). Prompts em
+  `lib/workPrompts.ts`
+- Limites: so inicia tarefa `todo` sem `blocker` e com descricao (a triagem
+  pergunta sobre as sem descricao), 10 por execucao, 6 agentes **trabalhando** no total (`countActiveAgents`: `busy`,
   `question`, ou tarefa de agente sem estado; sessao `finished`/`idle` nao conta).
   Sessao em `question` ocupa a vaga e nunca e respondida sozinha. Worktree
   por tarefa desligado, projeto sem git ou com `subRepos` → N travado em 1.
   Mudanca nao commitada: aviso e "Start anyway" libera o Start
 - Estados do chip (`WorkQueueChip`, toolbar do Workspace e cabecalho da grade):
-  organizing, starting, running, waiting, review, paused, stopped, error.
+  organizing, starting, running, waiting, blocked, review, paused, stopped, error.
   Menu: Open grid, Pause/Resume, Stop. Parar **nunca fecha terminal**. O cartao
   da grade mostra `#123 · 2 of 7` no lugar do rotulo "git"
 

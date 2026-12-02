@@ -52,6 +52,14 @@ export type EffortPoints = 1 | 2 | 3 | 5 | 8;
 export type EffortSource = 'claude' | 'manual' | 'backfill';
 export type EffortConfidence = 'low' | 'medium' | 'high';
 
+/** What keeps an agent from finishing the task alone (set by the Work on tasks triage). */
+export interface TaskBlocker {
+  questions: string;      // what has to be answered or provided
+  waitingOn?: string;     // who it depends on; unset = the owner
+  message?: string;       // ready-to-send text for that person
+  askedAt: string;
+}
+
 export interface Task {
   id: string;
   number?: number;        // Human-friendly sequential number per project (#1, #2, ...)
@@ -69,6 +77,7 @@ export interface Task {
   agent?: string;         // AgentDefinition.id — which CLI runs this task ('claude' when unset)
   rootCause?: string;     // Done bug/problem: why it happened (the cause, not the symptom)
   resolution?: string;    // Done task: what was done to solve it
+  blocker?: TaskBlocker;  // Open questions: the work queue does not start it while set
   createdAt: string;
   updatedAt: string;
   order: number;

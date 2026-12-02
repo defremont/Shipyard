@@ -10,10 +10,11 @@ import { cn } from '@/lib/utils'
 function label(run: WorkRunView): { text: string; tone: string } {
   const q = run.queued
   switch (run.state) {
-    case 'organizing': return { text: 'Organizing backlog…', tone: 'text-muted-foreground' }
+    case 'organizing': return { text: 'Triaging tasks…', tone: 'text-muted-foreground' }
     case 'starting': return { text: `Starting ${Math.min(run.started.length + 1, run.parallel)} of ${Math.min(run.parallel, run.total)}…`, tone: 'text-muted-foreground' }
     case 'running': return { text: `${run.working} working · ${q} queued`, tone: 'text-muted-foreground' }
     case 'waiting': return { text: `Waiting for you${q ? ` · ${q} queued` : ''}`, tone: 'text-warning' }
+    case 'blocked': return { text: `${run.blocked?.length || 0} waiting for answers`, tone: 'text-warning' }
     case 'review': return { text: run.toReview ? `Done · ${run.toReview} to review` : 'Done', tone: 'text-success' }
     case 'paused': return { text: `Paused · ${q} queued`, tone: 'text-muted-foreground' }
     case 'stopped': return { text: q ? `Stopped · ${q} left` : 'Stopped', tone: 'text-muted-foreground' }
@@ -26,7 +27,8 @@ export function WorkQueueChip({ run, showProject, projectName }: { run: WorkRunV
   const navigate = useNavigate()
   const { openTab } = useTabs()
   const { text, tone } = label(run)
-  const ended = run.state === 'review' || run.state === 'stopped' || run.state === 'error'
+  const ended = run.state === 'review' || run.state === 'blocked' || run.state === 'stopped' || run.state === 'error'
+  const waiting = run.blocked?.length || 0
   const live = run.state === 'organizing' || run.state === 'starting' || run.state === 'running' || run.state === 'waiting' || run.state === 'paused'
 
   const openDone = () => {
@@ -51,7 +53,12 @@ export function WorkQueueChip({ run, showProject, projectName }: { run: WorkRunV
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-52">
           <DropdownMenuItem onClick={() => navigate('/agents')}><LayoutGrid />Open grid</DropdownMenuItem>
-          {run.state === 'review' && <DropdownMenuItem onClick={openDone}>Open the board</DropdownMenuItem>}
+          {(run.state === 'review' || run.state === 'blocked') && <DropdownMenuItem onClick={openDone}>Open the board</DropdownMenuItem>}
+          {waiting > 0 && run.questionsSessionId && (
+            <DropdownMenuItem onClick={() => window.dispatchEvent(new CustomEvent('shipyard:focus-terminal', { detail: { sessionId: run.questionsSessionId } }))}>
+              Answer questions ({waiting})
+            </DropdownMenuItem>
+          )}
           {live && run.state !== 'organizing' && (
             run.paused
               ? <DropdownMenuItem onClick={() => resumeRun(run.projectId)}>Resume queue</DropdownMenuItem>

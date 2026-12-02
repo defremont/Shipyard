@@ -7,6 +7,7 @@ import { useAiResolve } from '@/hooks/useAiResolve'
 import { useTerminalTabs, type TerminalTabInfo } from '@/hooks/useTerminalTabs'
 import { SessionStatusIcon } from '@/components/terminals/SessionStatusIcon'
 import { ClientRequestedBadge } from './ClientRequestedBadge'
+import { BlockerBadge } from './BlockerBadge'
 import { PRIORITY_CONFIG, priorityVisual } from '@/lib/taskVisuals'
 import {
   ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuLabel, ContextMenuSeparator, ContextMenuTrigger,
@@ -120,6 +121,7 @@ const RailTask = memo(function RailTask({ task, session, onOpen, onRun, onMove, 
       )}>
         {task.title}
         {live && session.requestedBy && <ClientRequestedBadge author={session.requestedBy} className="mt-0.5 flex" />}
+        {!live && <BlockerBadge task={task} className="mt-0.5 flex" />}
       </span>
       <span className="mt-0.5 shrink-0 whitespace-nowrap text-[10px] tabular-nums text-subtle-foreground transition-opacity group-hover:opacity-0">
         {task.number != null && `#${task.number}`}

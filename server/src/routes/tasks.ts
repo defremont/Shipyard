@@ -179,12 +179,44 @@ export async function taskRoutes(app: FastifyInstance) {
         return reply.status(400).send({ error: 'effort must be one of 1, 2, 3, 5, 8' });
       }
       const updates = { ...request.body } as any;
+      delete updates.blocker; // has its own routes, which check the shape
       if (validEffort(request.body.effort) && !request.body.effortSource) updates.effortSource = 'manual';
       const task = await taskStore.updateTask(request.params.projectId, request.params.taskId, updates);
       if (!task) return reply.status(404).send({ error: 'Task not found' });
       if (request.body.status) {
         log.info('tasks', `Task "${task.title}" → ${request.body.status}`, undefined, request.params.projectId);
       }
+      afterTaskMutation(request.params.projectId);
+      return task;
+    }
+  );
+
+  // What the task is waiting for (Work on tasks triage and its questions agent).
+  app.put<{ Params: { projectId: string; taskId: string }; Body: { questions?: unknown; waitingOn?: unknown; message?: unknown } }>(
+    '/api/projects/:projectId/tasks/:taskId/blocker',
+    async (request, reply) => {
+      const text = (value: unknown, max: number) => (typeof value === 'string' ? value.trim().slice(0, max) : '');
+      const questions = text(request.body?.questions, 4000);
+      if (!questions) return reply.status(400).send({ error: 'questions is required' });
+      const task = await taskStore.setBlocker(request.params.projectId, request.params.taskId, {
+        questions,
+        waitingOn: text(request.body?.waitingOn, 120) || undefined,
+        message: text(request.body?.message, 4000) || undefined,
+      });
+      if (!task) return reply.status(404).send({ error: 'Task not found' });
+      log.info('tasks', `Task "${task.title}" is waiting for answers`, undefined, request.params.projectId);
+      afterTaskMutation(request.params.projectId);
+      return task;
+    }
+  );
+
+  app.post<{ Params: { projectId: string; taskId: string }; Body: { answer?: unknown } | undefined }>(
+    '/api/projects/:projectId/tasks/:taskId/blocker/resolve',
+    async (request, reply) => {
+      const answer = typeof request.body?.answer === 'string' ? request.body.answer.trim().slice(0, 8000) : '';
+      const task = await taskStore.resolveBlocker(request.params.projectId, request.params.taskId, answer || undefined);
+      if (!task) return reply.status(404).send({ error: 'Task not found' });
+      log.info('tasks', `Task "${task.title}" unblocked`, undefined, request.params.projectId);
       afterTaskMutation(request.params.projectId);
       return task;
     }

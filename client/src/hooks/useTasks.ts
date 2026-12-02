@@ -30,6 +30,15 @@ export interface TaskComment {
   source: 'trello'
 }
 
+export interface TaskBlocker {
+  questions: string
+  /** Who it depends on; unset = you. */
+  waitingOn?: string
+  /** Ready-to-send text for that person. */
+  message?: string
+  askedAt: string
+}
+
 export interface Task {
   id: string
   number?: number
@@ -51,6 +60,8 @@ export interface Task {
   rootCause?: string
   /** Done task: what was done to solve it. */
   resolution?: string
+  /** Open questions: Work on tasks does not start it while set. */
+  blocker?: TaskBlocker
   createdAt: string
   updatedAt: string
   order: number

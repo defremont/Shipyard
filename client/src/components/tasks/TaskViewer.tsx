@@ -19,6 +19,7 @@ import { TaskComments } from '@/components/tasks/TaskComments'
 import { AgentSelect } from '@/components/tasks/AgentSelect'
 import { TaskReviewPanel } from '@/components/tasks/TaskReviewPanel'
 import { TaskOutcomeCard } from '@/components/tasks/TaskOutcomeCard'
+import { TaskBlockerCard } from '@/components/tasks/TaskBlockerCard'
 import { TaskHistory } from '@/components/tasks/TaskHistory'
 import { formatDistanceToNow } from 'date-fns'
 import { toast } from 'sonner'
@@ -167,6 +168,8 @@ export function TaskViewer({ task: taskProp, projectName, projectPath, open, onO
   const detailsBody = (
     <>
       <TaskOutcomeCard task={task} onEdit={handleEdit} />
+
+      {task.blocker && task.status !== 'done' && <TaskBlockerCard key={task.id} task={task} />}
 
       {task.description && (
         <div>

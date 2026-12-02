@@ -465,6 +465,8 @@ export const api = {
     request<any>(`/projects/${projectId}/tasks/forecast${milestoneId ? `?milestone=${encodeURIComponent(milestoneId)}` : ''}`),
   createTask: (projectId: string, data: any) => request(`/projects/${projectId}/tasks`, { method: 'POST', body: JSON.stringify(data) }),
   updateTask: (projectId: string, taskId: string, data: any) => request(`/projects/${projectId}/tasks/${taskId}`, { method: 'PUT', body: JSON.stringify(data) }),
+  resolveTaskBlocker: (projectId: string, taskId: string, answer?: string) =>
+    request(`/projects/${projectId}/tasks/${taskId}/blocker/resolve`, { method: 'POST', body: JSON.stringify({ answer }) }),
   addTaskNote: (projectId: string, taskId: string, note: string, status?: string) =>
     request(`/projects/${projectId}/tasks/${taskId}/note`, { method: 'POST', body: JSON.stringify({ note, status }) }),
   deleteTask: (projectId: string, taskId: string) => request(`/projects/${projectId}/tasks/${taskId}`, { method: 'DELETE' }),
