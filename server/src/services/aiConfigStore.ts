@@ -1,4 +1,5 @@
-import { readFile, writeFile, mkdir, rename, unlink } from 'fs/promises';
+import { renameRetry } from './atomicJson.js';
+import { readFile, writeFile, mkdir, unlink } from 'fs/promises';
 import { join } from 'path';
 import { createCipheriv, createDecipheriv, randomBytes } from 'crypto';
 import { DATA_DIR } from './dataDir.js';
@@ -166,7 +167,7 @@ async function persist(config: AiConfig): Promise<void> {
   await mkdir(DATA_DIR, { recursive: true });
   const tmp = `${CONFIG_FILE}.tmp`;
   await writeFile(tmp, payload, 'utf-8');
-  await rename(tmp, CONFIG_FILE);
+  await renameRetry(tmp, CONFIG_FILE);
 }
 
 /** Serialize every mutation; the process is the only writer. */

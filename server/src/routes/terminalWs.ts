@@ -294,14 +294,21 @@ export async function terminalWsRoutes(app: FastifyInstance) {
         return reply.status(500).send({ error: 'Failed to create terminal session' });
       }
 
-      await updateProject(project.id, { lastOpenedAt: new Date().toISOString() });
+      // From here on the agent is running: bookkeeping that fails must not answer
+      // an error, or whoever asked (the client portal) records a refused run.
+      const afterStart = (what: string, work: () => Promise<unknown>) =>
+        work().catch((err: any) => log.error('terminal', `Session ${sessionId} is open, but ${what} failed`, err?.message, projectId));
+
+      await afterStart('saving the project', () => updateProject(project.id, { lastOpenedAt: new Date().toISOString() }));
 
       // An agent was just handed this task: it is in progress, whichever
       // button started it. Leaving that to the agent meant the board only
       // moved if the agent remembered to say so.
       if (taskId && startTask) {
-        await taskStore.updateTask(projectId, taskId, { status: 'in_progress' });
-        triggerAutoSync(projectId);
+        await afterStart('moving the task to In Progress', async () => {
+          await taskStore.updateTask(projectId, taskId, { status: 'in_progress' });
+          triggerAutoSync(projectId);
+        });
       }
 
       const session = getSession(sessionId);

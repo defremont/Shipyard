@@ -1,4 +1,5 @@
-import { readFile, writeFile, mkdir, rename } from 'fs/promises';
+import { renameRetry } from './atomicJson.js';
+import { readFile, writeFile, mkdir } from 'fs/promises';
 import { join } from 'path';
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from 'crypto';
 import { DATA_DIR } from './dataDir.js';
@@ -143,7 +144,7 @@ function mutate(fn: (config: InboxConfig) => void): Promise<void> {
     await mkdir(DATA_DIR, { recursive: true });
     const tmp = `${CONFIG_FILE}.tmp`;
     await writeFile(tmp, payload, 'utf-8');
-    await rename(tmp, CONFIG_FILE);
+    await renameRetry(tmp, CONFIG_FILE);
   });
   writeChain = run.catch(() => {});
   return run;

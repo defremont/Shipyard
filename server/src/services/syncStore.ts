@@ -1,4 +1,5 @@
-import { readFile, writeFile, mkdir, unlink, rename, copyFile } from 'fs/promises';
+import { renameRetry } from './atomicJson.js';
+import { readFile, writeFile, mkdir, unlink, copyFile } from 'fs/promises';
 import { join } from 'path';
 import { DATA_DIR } from './dataDir.js';
 
@@ -146,7 +147,7 @@ async function writeStore(store: StoreV3): Promise<void> {
   // Atomic write: a reader can never observe a partially written file
   const tmp = `${STORE_FILE}.tmp`;
   await writeFile(tmp, JSON.stringify(store, null, 2), 'utf-8');
-  await rename(tmp, STORE_FILE);
+  await renameRetry(tmp, STORE_FILE);
   cachedStore = store;
 }
 
