@@ -11,12 +11,15 @@ export async function settingsRoutes(app: FastifyInstance) {
 
   // Preferences the UI can flip. Only the keys listed here are writable —
   // project selection and agents have their own endpoints.
-  app.patch<{ Body: { terminalAiTitles?: boolean } }>(
+  app.patch<{ Body: { terminalAiTitles?: boolean; claudeRemoteControl?: boolean } }>(
     '/api/settings',
     async (request) => {
       const next = { ...getSettings() };
       if (request.body?.terminalAiTitles !== undefined) {
         next.terminalAiTitles = !!request.body.terminalAiTitles;
+      }
+      if (request.body?.claudeRemoteControl !== undefined) {
+        next.claudeRemoteControl = !!request.body.claudeRemoteControl;
       }
       await saveSettings(next);
       return { ...getSettings(), tasksDir: TASKS_DIR };

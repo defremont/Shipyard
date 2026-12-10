@@ -128,6 +128,8 @@ export interface Settings {
   worktreeBasePath?: string;
   // Let the AI name terminal tabs that have no task behind them (default: on)
   terminalAiTitles?: boolean;
+  // Start Claude Code sessions with Remote Control (default: off)
+  claudeRemoteControl?: boolean;
 }
 
 // ── Coding agents (CLIs that can run a task) ────────────

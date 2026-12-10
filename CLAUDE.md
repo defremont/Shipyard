@@ -771,6 +771,9 @@ Os timestamps sao cascading — etapas posteriores preenchem as anteriores autom
   durante a espera o CLI mostra prompt ocioso e daria falso `idle`. Bug
   antigo: o reconhecimento da tela zerava `working` tambem nessas sessoes, e
   task rodada pelo "Run with AI" nunca avisava que tinha terminado
+- **Remote Control** (`claudeRemoteControl` em settings, desligado por padrao): sessoes do Claude
+  nascem com `--remote-control "<projeto> #N"` e aparecem em claude.ai/code e no app, de onde se
+  acompanha e responde. O Shipyard nao repassa terminal pela internet
 - Digitar `claude` e dar Enter conta como input e ligaria `working`, entao o
   reconhecimento do CLI **zera `working`** (fora de `watchHold`): subir o CLI
   nao e trabalho

@@ -1,4 +1,5 @@
 import { platform } from 'os';
+import { getSettings } from './settingsStore.js';
 import { nanoid } from 'nanoid';
 import { readFile } from 'fs/promises';
 import { join } from 'path';
@@ -202,6 +203,17 @@ async function hookArgs(sessionId: string): Promise<string> {
   return path ? `--settings ${quote(path)}` : '';
 }
 
+/**
+ * Opt-in: the session also shows up in claude.ai/code and the Claude app,
+ * where it can be followed and answered from another device. The name is
+ * always passed, or the flag would take the next argument as one.
+ */
+function remoteArgs(label: string): string {
+  if (!getSettings().claudeRemoteControl) return '';
+  const name = label.replace(/[^\p{L}\p{N} #._-]/gu, '').trim().slice(0, 60) || 'Shipyard';
+  return `--remote-control ${quote(name)}`;
+}
+
 export async function createSession(
   projectId: string,
   projectPath: string,
@@ -250,6 +262,7 @@ export async function createSession(
   // nothing left to type into it once it starts.
   let injectPrompt = false;
 
+  const remoteName = [projectName || projectId, task?.number ? `#${task.number}` : task?.title].filter(Boolean).join(' ');
   // Claude Code is the one CLI that reports its own state (see claudeHooks).
   let runsClaude = false;
   let yolo = false;
@@ -260,7 +273,7 @@ export async function createSession(
   } else if (type === 'claude' && !agentId) {
     // Plain Claude tab from the project menu — permissions prompt intact.
     env['CLAUDECODE'] = '';
-    initialCommand = ['claude', resumeArgs, await hookArgs(id)].filter(Boolean).join(' ');
+    initialCommand = ['claude', resumeArgs, remoteArgs(remoteName), await hookArgs(id)].filter(Boolean).join(' ');
     runsClaude = true;
   } else if (type === 'investigate') {
     // Read-only by flags, which only Claude Code has: this type never uses
@@ -279,7 +292,7 @@ export async function createSession(
     runsClaude = agent.id === DEFAULT_AGENT_ID;
     if (runsClaude) env['CLAUDECODE'] = '';
     yolo = runsClaude && (agent.args || '').includes('--dangerously-skip-permissions');
-    const extraArgs = runsClaude ? [resumeArgs, await hookArgs(id)].filter(Boolean).join(' ') : '';
+    const extraArgs = runsClaude ? [resumeArgs, remoteArgs(remoteName), await hookArgs(id)].filter(Boolean).join(' ') : '';
     const launch = await buildAgentLaunch(agent, { cwd: workdir, prompt: resume ? undefined : prompt, extraArgs });
     initialCommand = launch.command;
     injectPrompt = launch.injectsPrompt;

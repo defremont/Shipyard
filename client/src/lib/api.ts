@@ -93,6 +93,7 @@ export interface ClaudeConversation {
 export interface AppSettings {
   tasksDir: string
   terminalAiTitles?: boolean
+  claudeRemoteControl?: boolean
   worktreePerTask?: boolean
   worktreeBasePath?: string
 }
@@ -744,7 +745,7 @@ export const api = {
 
   // Settings
   getSettings: () => request<AppSettings>('/settings'),
-  updateSettings: (body: { terminalAiTitles?: boolean }) =>
+  updateSettings: (body: { terminalAiTitles?: boolean; claudeRemoteControl?: boolean }) =>
     request<AppSettings>('/settings', { method: 'PATCH', body: JSON.stringify(body) }),
 
   // Coding agents (which CLI runs a task)
