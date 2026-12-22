@@ -342,10 +342,11 @@ const UNIT = '\x1f'; // unit separator — between header fields
  * One `git log --numstat` call covers the whole range; the per-commit diff is
  * fetched on demand by getCommitDiff when the user expands a commit.
  */
-export async function getCommitsSince(projectPath: string, since: string, until?: string): Promise<TaskCommit[]> {
+export async function getCommitsSince(projectPath: string, since: string, until?: string, allBranches = false): Promise<TaskCommit[]> {
   const git = getGit(projectPath);
   const args = [
     'log',
+    ...(allBranches ? ['--branches', '--remotes'] : []),
     `--since=${since}`,
     '--numstat',
     `--format=${REC}%H${UNIT}%s${UNIT}%aI${UNIT}%an`,
@@ -389,6 +390,17 @@ export async function getCommitsSince(projectPath: string, since: string, until?
   }
 
   return commits;
+}
+
+/** Is this commit on a remote branch? Null when the repo has no remote to compare with. */
+export async function isPushed(projectPath: string, hash: string): Promise<boolean | null> {
+  try {
+    const git = getGit(projectPath);
+    if ((await git.raw(['branch', '-r', '--contains', hash])).trim()) return true;
+    return (await git.raw(['remote'])).trim() ? false : null;
+  } catch {
+    return null;
+  }
 }
 
 // ── Worktrees ────────────────────────────────────────────

@@ -52,6 +52,8 @@ interface InboxConfig {
   /** Client questions handed to an agent (investigation id → state): the guard against a repeat. */
   investigations?: Record<string, Investigation>;
   investigationSeq?: number;
+  /** Portal answers already applied to a task here (ask or delivery id → when), the guard against a lost ack. */
+  settled?: Record<string, string>;
 }
 
 /** A question from the client's portal. Never a task: it lives only here. */
@@ -134,6 +136,7 @@ function mutate(fn: (config: InboxConfig) => void): Promise<void> {
     next.imported = { ...next.imported };
     next.portalApplied = { ...next.portalApplied };
     next.investigations = { ...next.investigations };
+    next.settled = { ...next.settled };
     fn(next);
     cached = next;
     const payload = JSON.stringify(
@@ -257,7 +260,7 @@ async function relay<T>(method: 'GET' | 'PATCH' | 'POST', path: string, body?: u
   if (res.status === 401) throw new Error('The inbox refused the token');
   const data = await res.json().catch(() => ({}));
   if (res.status === 404 && path.startsWith('/api/shipyard/review')) throw new Error('This inbox does not offer review yet — deploy the new version');
-  if (!res.ok) throw new Error((data as any)?.error || `Inbox answered ${res.status}`);
+  if (!res.ok) throw Object.assign(new Error((data as any)?.error || `Inbox answered ${res.status}`), { statusCode: res.status });
   return data as T;
 }
 
@@ -272,6 +275,85 @@ export const review = {
   },
   discard: (id: string) => relay<any>('POST', `/api/shipyard/demands/${encodeURIComponent(id)}/discard`, {}),
 };
+
+// ── Queue ─────────────────────────────────────────────────────────────────
+//
+// Sending to a client and what the portal asks or hands over. An inbox that is
+// not on that version yet answers 404: `features` comes empty and the window
+// offers Copy instead of Send.
+
+interface PortalAnswer {
+  id: string;
+  projectId: string;
+  taskId: string | null;
+  title: string;
+  status: string;
+  author: string | null;
+  comment?: string | null;
+  questions?: { q: string; a?: string }[];
+}
+
+const NO_QUEUE = { features: [], sendReady: false, contacts: [], notices: [], asks: [], deliveries: [] };
+
+/** Null when this inbox does not have the queue routes. */
+async function fetchQueue(): Promise<any | null> {
+  try {
+    return await relay<any>('GET', '/api/shipyard/queue');
+  } catch (err: any) {
+    if (err.statusCode === 404) return null;
+    throw err;
+  }
+}
+
+export const queue = {
+  get: async () => {
+    const c = await load();
+    return (c.url && c.token && (await fetchQueue())) || NO_QUEUE;
+  },
+  post: (path: string, body: unknown) => relay<any>('POST', `/api/shipyard/${path}`, body),
+};
+
+/**
+ * What the client answered in the portal lands on the task here: an answer
+ * unblocks it, "all good" is written down with its date, a requested change
+ * puts it back to do. Recorded before the ack, so a lost ack applies nothing twice.
+ */
+async function settlePortalAnswers(known: Set<string>): Promise<void> {
+  const q = await fetchQueue();
+  if (!q) return;
+  const settled = (await load()).settled || {};
+  const jobs = [
+    ...(q.asks as PortalAnswer[]).filter(a => a.status === 'answered').map(a => ({ a, path: 'asks' })),
+    ...(q.deliveries as PortalAnswer[]).filter(a => a.status === 'accepted' || a.status === 'changes').map(a => ({ a, path: 'deliveries' })),
+  ];
+  for (const { a, path } of jobs) {
+    // A demand still in review carries its answer in the demand itself.
+    if (!settled[a.id] && a.taskId && known.has(a.projectId)) {
+      const task = await taskStore.getTask(a.projectId, a.taskId);
+      const now = new Date().toISOString();
+      const stamp = now.replace('T', ' ').slice(0, 16);
+      const who = a.author || 'client';
+      if (task && path === 'asks') {
+        const text = (a.questions || []).filter(x => x.a).map(x => `${x.q}\n→ ${x.a}`).join('\n\n');
+        if (task.blocker) await taskStore.resolveBlocker(a.projectId, task.id, text);
+        else await taskStore.updateTask(a.projectId, task.id, { context: taskStore.appendPromptSection(task.context, `— Client answer (${who}) ${stamp}`, text) });
+        await taskStore.updateTask(a.projectId, task.id, { needsReview: true, followUpAt: now });
+      } else if (task && a.status === 'accepted') {
+        await taskStore.updateTask(a.projectId, task.id, { context: taskStore.appendPromptSection(task.context, `— Accepted by the client (${who}) ${stamp}`, 'Confirmed in the portal.') });
+      } else if (task) {
+        await taskStore.updateTask(a.projectId, task.id, {
+          prompt: taskStore.appendPromptSection(task.prompt, `— Note ${stamp}`, `Client follow-up (portal): change requested\n\n${a.comment || ''}`),
+          status: 'todo',
+          needsReview: true,
+          followUpAt: now,
+        });
+      }
+      triggerAutoSync(a.projectId);
+      await mutate(next => { next.settled![a.id] = now; });
+    }
+    await queue.post(`${path}/${encodeURIComponent(a.id)}`, { acked: true });
+  }
+}
 
 const EFFORTS = [1, 2, 3, 5, 8] as const;
 
@@ -308,6 +390,8 @@ interface CatalogPayload {
       /** A live agent session is tied to this task. */
       running: boolean;
       updatedAt: string;
+      /** Counts for the triage, never appears in the portal. */
+      internal?: boolean;
     }[];
   }[];
 }
@@ -358,6 +442,7 @@ async function buildCatalog(projects: Awaited<ReturnType<typeof getProjects>>): 
         ...(t.doneAt ? { doneAt: t.doneAt } : {}),
         running: live.has(t.id),
         updatedAt: t.updatedAt,
+        ...(t.internal ? { internal: true } : {}),
       }));
     const milestones = (await taskStore.getMilestones(p.id).catch(() => []))
       .filter(m => m.id !== 'default')
@@ -919,6 +1004,7 @@ async function runSync(): Promise<{ created: number }> {
     // A question is not a task: it is kept and handed to a read-only agent.
     if (investigations?.length) await receiveInvestigations(investigations, known);
     await pumpInvestigations().catch(err => log.warn('server', 'Client question not started', err.message));
+    await settlePortalAnswers(known).catch(err => log.warnThrottled('inbox-settle', 'server', 'Portal answers not applied', err.message));
     if (!c.attachmentsBackfilledAt) {
       await backfillAttachments(await load()).catch(err => log.warn('server', 'WhatsApp attachments not backfilled', err.message));
     }

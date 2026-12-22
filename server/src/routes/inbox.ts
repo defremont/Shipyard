@@ -1,5 +1,6 @@
 import { FastifyInstance } from 'fastify';
 import * as inbox from '../services/inboxService.js';
+import { considerDemands } from '../services/queuePrep.js';
 
 export async function inboxRoutes(app: FastifyInstance) {
   // The token never comes back to the client.
@@ -39,10 +40,14 @@ export async function inboxRoutes(app: FastifyInstance) {
     }
   };
   app.get<{ Querystring: { summary?: string } }>('/api/inbox/review', (request, reply) =>
-    relayed(() => inbox.review.list(request.query.summary === '1'))(request, reply));
+    relayed(async () => {
+      const result = await inbox.review.list(request.query.summary === '1');
+      if (Array.isArray(result?.demands)) void considerDemands(result.demands).catch(() => {});
+      return result;
+    })(request, reply));
   app.patch<{ Params: { id: string }; Body: Record<string, unknown> }>('/api/inbox/review/:id', (request, reply) => {
     // Only the fields the review edits; nothing else goes through.
-    const allowed = ['title', 'description', 'priority', 'effort', 'projectId', 'milestoneId', 'kind', 'targetTaskId'];
+    const allowed = ['title', 'description', 'priority', 'effort', 'projectId', 'milestoneId', 'kind', 'targetTaskId', 'doubts'];
     const body = Object.fromEntries(Object.entries(request.body || {}).filter(([k]) => allowed.includes(k)));
     return relayed(() => inbox.review.update(request.params.id, body))(request, reply);
   });
@@ -50,6 +55,19 @@ export async function inboxRoutes(app: FastifyInstance) {
     relayed(() => inbox.review.approve(request.params.id))(request, reply));
   app.post<{ Params: { id: string } }>('/api/inbox/review/:id/discard', (request, reply) =>
     relayed(() => inbox.review.discard(request.params.id))(request, reply));
+
+  // The queue: messages to clients, and what the portal asks and hands over.
+  app.get('/api/inbox/queue', (request, reply) => relayed(() => inbox.queue.get())(request, reply));
+  app.post<{ Body: Record<string, unknown> }>('/api/inbox/send', (request, reply) =>
+    relayed(() => inbox.queue.post('send', request.body || {}))(request, reply));
+  app.post<{ Params: { what: string }; Body: Record<string, unknown> }>('/api/inbox/queue/:what', async (request, reply) => {
+    if (!['asks', 'deliveries'].includes(request.params.what)) return reply.status(404).send({ error: 'Not found' });
+    return relayed(() => inbox.queue.post(request.params.what, request.body || {}))(request, reply);
+  });
+  app.post<{ Params: { what: string; id: string }; Body: Record<string, unknown> }>('/api/inbox/queue/:what/:id', async (request, reply) => {
+    if (!['asks', 'deliveries', 'notices'].includes(request.params.what)) return reply.status(404).send({ error: 'Not found' });
+    return relayed(() => inbox.queue.post(`${request.params.what}/${encodeURIComponent(request.params.id)}`, request.body || {}))(request, reply);
+  });
 
   // The agent that investigated a client's question posts its answer here;
   // it goes on to the inbox from this side, where the token lives.

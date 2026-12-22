@@ -86,6 +86,7 @@ export interface Task {
   inProgressAt?: string;  // When moved to in_progress
   doneAt?: string;        // When moved to done
   needsReview?: boolean;  // True when AI resolved or a client follow-up arrived — cleared when user views the task
+  internal?: boolean;     // Never shown in the client's portal (contract, security, housekeeping)
   followUpAt?: string;    // Last client follow-up (WhatsApp inbox) appended to this task
   subtasks?: Subtask[];
   attachments?: TaskAttachment[];  // Trello's are pulled (remote is authoritative); the WhatsApp inbox's live here

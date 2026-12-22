@@ -21,6 +21,7 @@ import { worktreeRoutes } from './routes/worktrees.js';
 import { deployRoutes } from './routes/deploy.js';
 import { cloudRoutes } from './routes/cloud.js';
 import { inboxRoutes } from './routes/inbox.js';
+import { queueRoutes } from './routes/queue.js';
 import { initProjectDiscovery } from './services/projectDiscovery.js';
 import { loadSettings } from './services/settingsStore.js';
 import { startWorktreeCleanup } from './services/worktreeService.js';
@@ -106,6 +107,7 @@ await app.register(worktreeRoutes);
 await app.register(deployRoutes);
 await app.register(cloudRoutes);
 await app.register(inboxRoutes);
+await app.register(queueRoutes);
 
 // SPA fallback: serve index.html for all non-API, non-WS routes
 if (STATIC_DIR) {

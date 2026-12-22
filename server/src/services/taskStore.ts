@@ -507,6 +507,7 @@ export function replaceTasks(projectId: string, incoming: Partial<Task>[], miles
         subtasks: t.subtasks ?? existing?.subtasks,
         needsReview: t.needsReview ?? existing?.needsReview,
         followUpAt: t.followUpAt ?? existing?.followUpAt,
+        internal: t.internal ?? existing?.internal,
         agent: t.agent ?? existing?.agent,
         context: t.context ?? existing?.context,
         rootCause: t.rootCause ?? existing?.rootCause,

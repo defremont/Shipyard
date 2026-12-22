@@ -431,6 +431,40 @@ export async function gitRoutes(app: FastifyInstance) {
     }
   );
 
+  // What a finished task delivered, across every repo of the project (a client
+  // folder holds several). The hashes the agent wrote in the resolution are the
+  // best evidence; the task's own window is the fallback. "Pushed" is asked to
+  // git, because the text of a finished task goes stale.
+  app.get<{ Params: { projectId: string }; Querystring: { since?: string; until?: string; hashes?: string } }>(
+    '/api/projects/:projectId/git/delivery',
+    async (request, reply) => {
+      const project = (await getProjects()).find(p => p.id === request.params.projectId);
+      if (!project?.path) return reply.status(404).send({ error: 'Project not found' });
+      const until = Date.parse(request.query.until || '') || Date.now();
+      const since = Date.parse(request.query.since || '') || until;
+      const hashes = (request.query.hashes || '').split(',').filter(h => /^[0-9a-f]{7,40}$/.test(h)).slice(0, 12);
+      // Many tasks are written down after the work: a cited commit may be older than the task.
+      const from = new Date(Math.min(since, until - 3 * 86_400_000)).toISOString();
+      const targets: { repo: string | null; path: string }[] = [
+        ...(project.isGitRepo ? [{ repo: null, path: project.path }] : []),
+        ...(project.subRepos || []).map(sub => ({ repo: sub, path: join(project.path, sub) })),
+      ];
+      const found = (await Promise.all(targets.map(async t => {
+        const commits = await gitService.getCommitsSince(t.path, from, new Date(until).toISOString(), true);
+        return commits.map(commit => ({ ...t, commit, cited: hashes.some(h => commit.hash.startsWith(h)) }));
+      }))).flat();
+      const cited = found.filter(f => f.cited);
+      const picked = (cited.length ? cited : found.filter(f => Date.parse(f.commit.date) >= since)).slice(0, 12);
+      const commits = await Promise.all(picked.map(async f => ({
+        ...f.commit,
+        repo: f.repo,
+        cited: f.cited,
+        pushed: await gitService.isPushed(f.path, f.commit.hash),
+      })));
+      return { repos: targets.length, commits };
+    }
+  );
+
   // Everything the task Review tab needs in one call: the branch the work
   // happened on, the commits inside the task's window, and what is still
   // uncommitted in the working tree.

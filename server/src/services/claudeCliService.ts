@@ -213,6 +213,8 @@ export interface RunPromptOptions {
   cwd?: string;
   /** Skip hooks, LSP, CLAUDE.md discovery — faster for simple prompts */
   bare?: boolean;
+  /** Flags that go right after `-p`. A variadic one (`--allowedTools`) must not be the last: it would swallow the prompt. */
+  extraArgs?: string[];
 }
 
 /**
@@ -221,7 +223,7 @@ export interface RunPromptOptions {
  * piped data to the child process, causing the CLI to hang waiting for input.
  */
 function buildCliArgs(prompt: string, options?: RunPromptOptions): string[] {
-  const args: string[] = ['-p'];
+  const args: string[] = ['-p', ...(options?.extraArgs || [])];
   if (options?.model) args.push('--model', options.model);
   if (options?.outputFormat) args.push('--output-format', options.outputFormat);
   if (options?.bare) args.push('--bare');
