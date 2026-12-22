@@ -182,7 +182,7 @@ function DemandDetail(props: Props<DemandItem>) {
       actions.act(ids, `Question sent to ${contact!.name}`, async () => {
         await actions.send({ itemId: `${item.id}:${item.since}`, jid: contact!.jid, text, demandIds: asked.map(x => x.id) })
         await actions.markAsked(ids)
-        if (data.inbox.features.includes('ask')) await actions.portal(() => askPortal(asked, contact!.jid))
+        if (data.inbox.features.includes('ask')) await actions.portal(() => askPortal(asked, contact!.jid, text))
       })
     }
   }
@@ -267,9 +267,11 @@ function DemandDetail(props: Props<DemandItem>) {
 }
 
 /** A new key every time: the inbox updates what is still open for the same request, and an answered round is not reopened. */
-const askPortal = async (demands: InboxReviewDemand[], jid: string) => {
+const askPortal = async (demands: InboxReviewDemand[], jid: string, text: string) => {
   for (const d of demands) {
-    if (d.project_id) await api.askInPortal({ key: crypto.randomUUID(), projectId: d.project_id, jid, demandId: d.id, title: clip(d.title, 200), questions: openDoubts(d).map(q => clip(q, 2000)) })
+    // Only what stayed in the message: a question the owner took out was not for the client.
+    const questions = openDoubts(d).filter(q => text.includes(q.trim()))
+    if (d.project_id && questions.length) await api.askInPortal({ key: crypto.randomUUID(), projectId: d.project_id, jid, demandId: d.id, title: clip(d.title, 200), questions: questions.map(q => clip(q, 2000)) })
   }
 }
 
