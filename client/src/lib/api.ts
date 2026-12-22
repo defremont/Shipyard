@@ -215,7 +215,7 @@ export interface InboxReview {
 
 // ── Queue ────────────────────────────────────────────────
 
-export interface QueueMark { snoozedUntil?: string; askedAt?: string; updatedAt: string }
+export interface QueueMark { snoozedUntil?: string; askedAt?: string; answeredAt?: string; updatedAt: string }
 
 /** Someone the inbox talks to on WhatsApp. */
 export interface QueueContact {
@@ -820,6 +820,7 @@ export const api = {
     request<{ ok: boolean }>(`/inbox/queue/notices/${encodeURIComponent(id)}`, { method: 'POST', body: JSON.stringify(body) }),
   askInPortal: (body: { key: string; projectId: string; jid?: string; demandId?: string; taskId?: string; title: string; questions: string[] }) =>
     request<{ ask: PortalAsk }>('/inbox/queue/asks', { method: 'POST', body: JSON.stringify(body) }),
+  cancelPortalAsk: (id: string) => request<{ ok: boolean }>(`/inbox/queue/asks/${encodeURIComponent(id)}`, { method: 'POST', body: JSON.stringify({ state: 'cancelled' }) }),
   deliverInPortal: (body: { key: string; projectId: string; taskId: string; taskNumber?: number; title: string; summary: string }) =>
     request<{ delivery: PortalDelivery }>('/inbox/queue/deliveries', { method: 'POST', body: JSON.stringify(body) }),
   getGitDelivery: (projectId: string, o: { since?: string; until?: string; hashes: string[] }) =>

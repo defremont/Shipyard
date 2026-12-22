@@ -19,10 +19,12 @@ interface Base {
 }
 export type AgentItem = Base & { kind: 'agent'; tab: TerminalTabInfo; task?: Task }
 export type BlockerItem = Base & { kind: 'client'; what: 'blocker'; task: Task }
+/** The client answered, or asked for a change, in the portal. */
+export type AnswerItem = Base & { kind: 'client'; what: 'answer'; task: Task }
 export type NoticeItem = Base & { kind: 'client'; what: 'notice'; notice: InboxNotice }
 export type DemandItem = Base & { kind: 'demand'; demand: InboxReviewDemand; prep?: PrepItem }
 export type ReviewItem = Base & { kind: 'review'; task: Task }
-export type QueueItem = AgentItem | BlockerItem | NoticeItem | DemandItem | ReviewItem
+export type QueueItem = AgentItem | BlockerItem | AnswerItem | NoticeItem | DemandItem | ReviewItem
 
 export const GROUPS: { kind: QueueKind; label: string }[] = [
   { kind: 'agent', label: 'Agents asking' },
@@ -77,6 +79,8 @@ export function buildQueue(q: QueueInput): Queue {
   for (const task of tasks) {
     if (task.blocker && task.status !== 'done') {
       items.push({ kind: 'client', what: 'blocker', id: `blocker:${task.id}`, projectId: task.projectId, task, title: task.title, since: task.blocker.askedAt })
+    } else if (task.needsReview && task.status !== 'done' && q.marks[`answer:${task.id}`]?.answeredAt) {
+      items.push({ kind: 'client', what: 'answer', id: `answer:${task.id}`, projectId: task.projectId, task, title: task.title, since: q.marks[`answer:${task.id}`].answeredAt! })
     }
   }
   for (const notice of q.notices) {
@@ -104,14 +108,15 @@ export function buildQueue(q: QueueInput): Queue {
 
   const order = new Map(GROUPS.map((g, i) => [g.kind, i]))
   const rank = { urgent: 0, high: 1, medium: 2, low: 3 }
-  const urgency = (i: QueueItem) => (i.kind === 'demand' ? rank[i.demand.priority] : i.kind === 'review' || (i.kind === 'client' && i.what === 'blocker') ? rank[i.task.priority] : 0)
+  const urgency = (i: QueueItem) => (i.kind === 'demand' ? rank[i.demand.priority] : i.kind === 'review' || (i.kind === 'client' && i.what !== 'notice') ? rank[i.task.priority] : 0)
   items.sort((a, b) => order.get(a.kind)! - order.get(b.kind)! || urgency(a) - urgency(b) || a.since.localeCompare(b.since))
 
   const out: Queue = { items: [], later: [], waiting: [], otherDone }
   for (const item of items) {
     const mark = q.marks[item.id]
-    // Something new from the client after the mark brings the item back.
-    if (mark?.askedAt && !(item.kind === 'demand' && item.since > mark.askedAt)) out.waiting.push(item)
+    // Something new after the mark brings the item back: a message, another block, every question answered.
+    const answered = item.kind === 'demand' && openDoubts(item.demand).length === 0
+    if (mark?.askedAt && item.since <= mark.askedAt && !answered) out.waiting.push(item)
     else if (mark?.snoozedUntil && Date.parse(mark.snoozedUntil) > q.now) out.later.push(item)
     else out.items.push(item)
   }
@@ -130,6 +135,40 @@ export function contactsFor(item: QueueItem, contacts: QueueContact[]): QueueCon
   if (item.kind !== 'demand') return ofProject
   const asker = contacts.filter(c => c.name === item.demand.contact_name)
   return [...asker, ...ofProject.filter(c => !asker.includes(c))]
+}
+
+const words = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().split(/[^a-z0-9]+/).filter(Boolean)
+
+/** The contact the item names, when it names exactly one. Otherwise the owner picks. */
+export function namedContact(item: QueueItem, contacts: QueueContact[]): string {
+  const hits = contacts.filter(c => {
+    if (item.kind === 'demand') return c.name === item.demand.contact_name
+    if (item.kind !== 'client') return false
+    if (item.what === 'notice') return c.jid === item.notice.jid
+    const first = words(c.name)[0]
+    return !!first && words(item.task.blocker?.waitingOn || '').includes(first)
+  })
+  return hits.length === 1 ? hits[0].jid : ''
+}
+
+/** Fields of the portal have a ceiling; past it the inbox refuses the whole call. */
+export const clip = (text: string, max: number) => (text.length <= max ? text : `${text.slice(0, max - 1).trimEnd()}…`)
+
+/**
+ * The options of a dialog on an agent's screen ("❯ 1. Yes"). While one is open,
+ * typed text followed by Enter would accept whatever is highlighted.
+ */
+export function menuOptions(lines: string[]): { key: string; label: string }[] {
+  const out: { key: string; label: string }[] = []
+  let highlighted = false
+  for (const line of lines) {
+    const m = line.match(/^[\s│|]*(❯)?\s*(\d)[.)]\s+(.+?)[\s│|]*$/)
+    if (!m) continue
+    if (m[2] === '1') { out.length = 0; highlighted = false }
+    if (m[1]) highlighted = true
+    out.push({ key: m[2], label: m[3] })
+  }
+  return highlighted ? out : []
 }
 
 /**

@@ -1,11 +1,11 @@
-import { useEffect, useMemo, type MutableRefObject, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, type MutableRefObject, type ReactNode } from 'react'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { AlertTriangle, Check, CircleDashed, Clock, ExternalLink } from 'lucide-react'
 import { formatDistanceToNow } from 'date-fns'
 import { toast } from 'sonner'
 import { api, type InboxReviewDemand } from '@/lib/api'
 import { cn } from '@/lib/utils'
-import { contactsFor, nextMorning, openDoubts, plainTitle, questionsMessage, type AgentItem, type BlockerItem, type DemandItem, type NoticeItem, type QueueItem, type ReviewItem } from '@/lib/queue'
+import { clip, contactsFor, namedContact, nextMorning, openDoubts, plainTitle, questionsMessage, type AgentItem, type AnswerItem, type BlockerItem, type DemandItem, type NoticeItem, type QueueItem, type ReviewItem } from '@/lib/queue'
 import { setDraft, useDraft } from '@/lib/drafts'
 import { getTaskOutcome } from '@/lib/taskOutcome'
 import { useAllDeployStatus } from '@/hooks/useDeploy'
@@ -39,10 +39,14 @@ export function QueueDetail(props: Props) {
   if (item.kind === 'agent') return <AgentDetail {...props} item={item} />
   if (item.kind === 'demand') return <DemandDetail {...props} item={item} />
   if (item.kind === 'review') return <ReviewDetail {...props} item={item} />
+  if (item.what === 'answer') return <AnswerDetail {...props} item={item} />
   return item.what === 'notice' ? <NoticeDetail {...props} item={item} /> : <BlockerDetail {...props} item={item} />
 }
 
-function Shell({ item, data, meta, title, children, footer, buttons, actionsRef, onLater }: Props & {
+/** An item that has just come up by itself must not take the key meant for the one that left. */
+const SETTLE_MS = 250
+
+function Shell({ item, data, meta, title, children, footer, buttons: given, actionsRef, onLater }: Props & {
   meta: ReactNode
   title?: ReactNode
   children: ReactNode
@@ -50,6 +54,8 @@ function Shell({ item, data, meta, title, children, footer, buttons, actionsRef,
   footer?: ReactNode
   buttons: ItemAction[]
 }) {
+  const shownAt = useRef(Date.now())
+  const buttons = given.map(b => ({ ...b, run: () => { if (Date.now() - shownAt.current > SETTLE_MS) b.run() } }))
   // Cleared on the way out: with nothing open, a key must not repeat the last item's action.
   useEffect(() => { actionsRef.current = buttons; return () => { actionsRef.current = [] } })
   const project = data.projects?.find(p => p.id === item.projectId)?.name
@@ -116,11 +122,14 @@ function AgentDetail(props: Props<AgentItem>) {
 const PRIORITIES = [['urgent', 'Urgent'], ['high', 'High'], ['medium', 'Medium'], ['low', 'Low']] as const
 const STATUS: Record<string, string> = { backlog: 'backlog', todo: 'to do', in_progress: 'in progress', done: 'done' }
 
+/** What was typed belongs to this version of the request: a new message starts from the new text. */
+export const demandDraft = (item: DemandItem, field: 'title' | 'description') => `${item.id}:${item.since}:${field}`
+
 function DemandDetail(props: Props<DemandItem>) {
   const { item, data, actions } = props
   const d = item.demand
-  const [title, setTitle] = useDraft(`${item.id}:title`, d.title)
-  const [description, setDescription] = useDraft(`${item.id}:description`, d.description)
+  const [title, setTitle] = useDraft(demandDraft(item, 'title'), d.title)
+  const [description, setDescription] = useDraft(demandDraft(item, 'description'), d.description)
   const prep = item.prep?.result
   const doubts = openDoubts(d)
   const contacts = useMemo(() => contactsFor(item, data.inbox.contacts), [item, data.inbox.contacts])
@@ -131,7 +140,7 @@ function DemandDetail(props: Props<DemandItem>) {
   const [mode, setMode] = useDraft<'none' | 'ask' | 'reply'>(`${item.id}:mode`, 'none')
   const asked = together ? [d, ...siblings.map(s => s.demand)] : [d]
   const suggested = mode === 'reply' ? prep?.reply || '' : questionsMessage(d.contact_name, asked.flatMap(openDoubts))
-  const out = useOutgoing(`${item.id}:${mode}:${together}`, suggested, contacts, data.inbox)
+  const out = useOutgoing(`${item.id}:${mode}:${together}`, suggested, contacts, data.inbox, namedContact(item, contacts))
 
   const { data: projectTasks } = useQuery({
     queryKey: ['tasks', d.project_id ?? '', 'all'],
@@ -156,8 +165,8 @@ function DemandDetail(props: Props<DemandItem>) {
   const edit = title !== d.title || description !== d.description ? { title, description } : undefined
   const approve = (withAgent: boolean) => actions.act([item.id], withAgent ? `#${d.seq} created, agent starting` : `#${d.seq} created`, async () => {
     await actions.approve([{ d, edit }], withAgent)
-    setDraft(`${item.id}:title`, undefined)
-    setDraft(`${item.id}:description`, undefined)
+    setDraft(demandDraft(item, 'title'), undefined)
+    setDraft(demandDraft(item, 'description'), undefined)
   })
   const discard = () => actions.act([item.id], `#${d.seq} discarded`, () => api.discardInboxDemand(d.id))
 
@@ -166,14 +175,14 @@ function DemandDetail(props: Props<DemandItem>) {
     const { text, contact } = out
     if (mode === 'reply') {
       actions.act([item.id], `Answer sent to ${contact!.name}, #${d.seq} closed`, async () => {
-        await actions.send({ itemId: item.id, jid: contact!.jid, text })
+        await actions.send({ itemId: `${item.id}:${item.since}`, jid: contact!.jid, text, demandIds: [d.id] })
         await api.discardInboxDemand(d.id)
       })
     } else {
       actions.act(ids, `Question sent to ${contact!.name}`, async () => {
-        await actions.send({ itemId: item.id, jid: contact!.jid, text, demandIds: asked.map(x => x.id) })
+        await actions.send({ itemId: `${item.id}:${item.since}`, jid: contact!.jid, text, demandIds: asked.map(x => x.id) })
         await actions.markAsked(ids)
-        if (data.inbox.features.includes('ask')) await askPortal(asked, contact!.jid)
+        if (data.inbox.features.includes('ask')) await actions.portal(() => askPortal(asked, contact!.jid))
       })
     }
   }
@@ -259,7 +268,7 @@ function DemandDetail(props: Props<DemandItem>) {
 
 const askPortal = async (demands: InboxReviewDemand[], jid: string) => {
   for (const d of demands) {
-    if (d.project_id) await api.askInPortal({ key: `demand:${d.id}`, projectId: d.project_id, jid, demandId: d.id, title: d.title, questions: openDoubts(d) })
+    if (d.project_id) await api.askInPortal({ key: `demand:${d.id}`, projectId: d.project_id, jid, demandId: d.id, title: clip(d.title, 200), questions: openDoubts(d).map(q => clip(q, 2000)) })
   }
 }
 
@@ -323,22 +332,22 @@ function BlockerDetail(props: Props<BlockerItem>) {
   const siblings = useMemo(() => data.queue.items.filter((i): i is BlockerItem => i.kind === 'client' && i.what === 'blocker' && i.id !== item.id && i.projectId === item.projectId && !!i.task.blocker?.message && i.task.blocker.waitingOn === blocker.waitingOn), [data.queue.items, item.id, item.projectId, blocker.waitingOn])
   const [together, setTogether] = useDraft(`${item.id}:together`, false)
   const included = together ? [item, ...siblings] : [item]
-  const out = useOutgoing(`${item.id}:${together}`, included.map(i => i.task.blocker?.message || i.task.blocker?.questions || '').join('\n\n'), contacts, data.inbox)
+  const out = useOutgoing(`${item.id}:${together}`, included.map(i => i.task.blocker?.message || i.task.blocker?.questions || '').join('\n\n'), contacts, data.inbox, namedContact(item, contacts))
   const [answer, setAnswer] = useDraft(`${item.id}:answer`, '')
   const ids = included.map(i => i.id)
 
   const portal = async (jid?: string) => {
     if (!data.inbox.features.includes('ask')) return
     for (const { task: t } of included) {
-      await api.askInPortal({ key: `task:${t.id}:${t.blocker!.askedAt}`, projectId: t.projectId, taskId: t.id, jid, title: t.title, questions: [t.blocker!.questions] })
+      await api.askInPortal({ key: `task:${t.id}:${t.blocker!.askedAt}`, projectId: t.projectId, taskId: t.id, jid, title: clip(t.title, 200), questions: [clip(t.blocker!.questions, 2000)] })
     }
   }
   const send = () => {
     const { text, contact } = out
     actions.act(ids, `Message sent to ${contact!.name}`, async () => {
-      await actions.send({ itemId: item.id, jid: contact!.jid, text })
+      await actions.send({ itemId: `${item.id}:${blocker.askedAt}`, jid: contact!.jid, text })
       await actions.markAsked(ids)
-      await portal(contact!.jid)
+      await actions.portal(() => portal(contact!.jid))
     })
   }
   const copied = () => {
@@ -348,6 +357,7 @@ function BlockerDetail(props: Props<BlockerItem>) {
   const unblock = (run: boolean) => actions.act([item.id], `#${task.number ?? '?'} unblocked`, async () => {
     const next = await api.resolveTaskBlocker(task.projectId, task.id, answer.trim() || undefined) as Task
     setDraft(`${item.id}:answer`, undefined)
+    for (const ask of data.inbox.asks.filter(a => a.taskId === task.id && a.status === 'open')) await api.cancelPortalAsk(ask.id).catch(() => {})
     if (run) await actions.startAgent(next)
   })
 
@@ -377,13 +387,34 @@ function BlockerDetail(props: Props<BlockerItem>) {
   )
 }
 
+// ── The client answered in the portal ─────────────────────
+
+function AnswerDetail(props: Props<AnswerItem>) {
+  const { item, actions } = props
+  const { task } = item
+  // The newest section of the private notes, or of the prompt when it is a change request.
+  const last = (text: string | undefined, mark: RegExp) => (text || '').split(/\n(?=— )/).filter(s => mark.test(s)).pop()
+  const said = task.status === 'todo' && last(task.prompt, /Client follow-up \(portal\)/) || last(task.context, /^— (Client answer|Answer)/) || ''
+  const seen = () => api.updateTask(task.projectId, task.id, { needsReview: false })
+  return (
+    <Shell {...props} meta={<><TaskLink task={task} /><span className="text-warning">the client answered</span></>}
+      buttons={[
+        { label: 'Run with it', run: () => actions.act([item.id], `#${task.number ?? '?'} running with the answer`, async () => { await seen(); await actions.startAgent(task) }) },
+        { label: 'Seen', run: () => actions.act([item.id], `#${task.number ?? '?'} seen`, seen) },
+      ]}>
+      <Section title="What the client wrote"><p className="max-w-[68ch] whitespace-pre-wrap rounded-md border bg-card px-3 py-2 text-[13px] leading-relaxed">{said || 'Open the task to read it.'}</p></Section>
+      {task.description && <Section title="The task"><p className="max-w-[68ch] whitespace-pre-wrap text-[13px] leading-relaxed text-muted-foreground">{task.description}</p></Section>}
+    </Shell>
+  )
+}
+
 // ── "Your request is done" ────────────────────────────────
 
 function NoticeDetail(props: Props<NoticeItem>) {
   const { item, data, actions } = props
   const { notice } = item
   const contacts = useMemo(() => contactsFor(item, data.inbox.contacts), [item, data.inbox.contacts])
-  const out = useOutgoing(item.id, notice.text, contacts, data.inbox)
+  const out = useOutgoing(item.id, notice.text, contacts, data.inbox, namedContact(item, contacts))
   const done = notice.tasks.map(t => data.tasks.find(x => x.id === t.taskId)).filter((t): t is Task => !!t)
   const unseen = done.filter(t => t.needsReview)
   return (
@@ -436,7 +467,7 @@ function ReviewDetail(props: Props<ReviewItem>) {
 
   const feedback = [...comments.map(c => `${c.file}:${c.line} — ${c.text}`), note.trim()].filter(Boolean).join('\n')
   const accept = () => actions.act([item.id], `#${task.number ?? '?'} checked`, async () => {
-    if (hand && canHand) await api.deliverInPortal({ key: `task:${task.id}:${task.doneAt || task.updatedAt}`, projectId: task.projectId, taskId: task.id, taskNumber: task.number, title: task.title, summary: outcome.resolution || task.description || task.title })
+    if (hand && canHand) await api.deliverInPortal({ key: `task:${task.id}:${task.doneAt || task.updatedAt}`, projectId: task.projectId, taskId: task.id, taskNumber: task.number, title: clip(task.title, 200), summary: clip(outcome.resolution || task.description || task.title, 2000) })
     await api.updateTask(task.projectId, task.id, { needsReview: false })
   })
   const giveBack = () => actions.act([item.id], `#${task.number ?? '?'} sent back to the agent`, async () => {

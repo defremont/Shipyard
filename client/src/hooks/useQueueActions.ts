@@ -84,7 +84,12 @@ export function useQueueActions() {
         if (failed.length) throw new Error(failed.join('\n'))
       },
       async send(o: { itemId: string; jid: string; text: string; noticeId?: string; demandIds?: string[] }) {
-        await api.sendToClient({ key: await messageKey(o.itemId, o.jid, o.text), jid: o.jid, text: o.text, noticeId: o.noticeId, demandIds: o.demandIds })
+        const sent = await api.sendToClient({ key: await messageKey(o.itemId, o.jid, o.text), jid: o.jid, text: o.text, noticeId: o.noticeId, demandIds: o.demandIds })
+        if (sent.duplicate) toast.warning('This same message had already been sent', { description: `${new Date(sent.sentAt).toLocaleString()}. Nothing went out now.`, duration: 12_000 })
+      },
+      /** After the message went out: a failure here must not read as "not sent". */
+      async portal(ask: () => Promise<unknown>) {
+        try { await ask() } catch (err: any) { toast.warning('The message was sent, but the question is not in the portal', { description: err.message, duration: 12_000 }) }
       },
       markAsked: (ids: string[]) => api.setQueueMarks(ids.map(key => ({ key, askedAt: new Date().toISOString(), snoozedUntil: null }))),
       later: (ids: string[], until: Date) => api.setQueueMarks(ids.map(key => ({ key, snoozedUntil: until.toISOString() }))),
@@ -94,6 +99,7 @@ export function useQueueActions() {
         for (const t of tasks) byProject.set(t.projectId, [...(byProject.get(t.projectId) || []), t.id])
         for (const [projectId, ids] of byProject) await api.bulkUpdateTasks(projectId, ids, { needsReview: false })
       },
+      choose: (sessionId: string, key: string) => api.writeToTerminalSession(sessionId, key),
       reply: async (sessionId: string, text: string) => {
         await api.writeToTerminalSession(sessionId, text)
         await wait(150)

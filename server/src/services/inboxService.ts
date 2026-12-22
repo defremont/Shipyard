@@ -4,6 +4,7 @@ import { join } from 'path';
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from 'crypto';
 import { DATA_DIR } from './dataDir.js';
 import * as taskStore from './taskStore.js';
+import { setMarks } from './queueStore.js';
 import { getProjects } from './projectDiscovery.js';
 import { triggerAutoSync } from './sync/syncEngine.js';
 import * as log from './logService.js';
@@ -291,6 +292,7 @@ interface PortalAnswer {
   author: string | null;
   comment?: string | null;
   questions?: { q: string; a?: string }[];
+  demandId?: string | null;
 }
 
 const NO_QUEUE = { features: [], sendReady: false, contacts: [], notices: [], asks: [], deliveries: [] };
@@ -321,21 +323,30 @@ export const queue = {
 async function settlePortalAnswers(known: Set<string>): Promise<void> {
   const q = await fetchQueue();
   if (!q) return;
-  const settled = (await load()).settled || {};
+  const { settled = {}, imported } = await load();
+  const same = (a: string, b: string) => a.trim().slice(0, 1900) === b.trim().slice(0, 1900);
   const jobs = [
     ...(q.asks as PortalAnswer[]).filter(a => a.status === 'answered').map(a => ({ a, path: 'asks' })),
     ...(q.deliveries as PortalAnswer[]).filter(a => a.status === 'accepted' || a.status === 'changes').map(a => ({ a, path: 'deliveries' })),
   ];
   for (const { a, path } of jobs) {
-    // A demand still in review carries its answer in the demand itself.
-    if (!settled[a.id] && a.taskId && known.has(a.projectId)) {
-      const task = await taskStore.getTask(a.projectId, a.taskId);
+    // Asked while in review and approved since: the answer belongs to the task it became.
+    const taskId = a.taskId || (a.demandId ? imported[a.demandId]?.taskId : null);
+    // With no task, the demand still in review carries its answer itself.
+    if (!settled[a.id] && taskId) {
+      const task = known.has(a.projectId) ? await taskStore.getTask(a.projectId, taskId) : undefined;
+      // Not acked, so the answer is not lost: another machine may have the project.
+      if (!task) {
+        log.warnThrottled(`inbox-settle-${a.id}`, 'server', `The client's answer on "${a.title}" has no task here`);
+        continue;
+      }
       const now = new Date().toISOString();
       const stamp = now.replace('T', ' ').slice(0, 16);
       const who = a.author || 'client';
       if (task && path === 'asks') {
         const text = (a.questions || []).filter(x => x.a).map(x => `${x.q}\n→ ${x.a}`).join('\n\n');
-        if (task.blocker) await taskStore.resolveBlocker(a.projectId, task.id, text);
+        // The answer to an old question must not lift a newer block.
+        if (task.blocker && (a.questions || []).some(x => same(x.q, task.blocker!.questions))) await taskStore.resolveBlocker(a.projectId, task.id, text);
         else await taskStore.updateTask(a.projectId, task.id, { context: taskStore.appendPromptSection(task.context, `— Client answer (${who}) ${stamp}`, text) });
         await taskStore.updateTask(a.projectId, task.id, { needsReview: true, followUpAt: now });
       } else if (task && a.status === 'accepted') {
@@ -349,6 +360,7 @@ async function settlePortalAnswers(known: Set<string>): Promise<void> {
         });
       }
       triggerAutoSync(a.projectId);
+      if (a.status !== 'accepted') await setMarks([{ key: `answer:${task.id}`, answeredAt: now }]);
       await mutate(next => { next.settled![a.id] = now; });
     }
     await queue.post(`${path}/${encodeURIComponent(a.id)}`, { acked: true });

@@ -12,6 +12,8 @@ import { writeJsonAtomic } from './atomicJson.js';
 export interface QueueMark {
   snoozedUntil?: string;
   askedAt?: string;
+  /** The client answered this task in the portal and the owner has not read it. */
+  answeredAt?: string;
   updatedAt: string;
 }
 
@@ -33,19 +35,19 @@ export async function getMarks(): Promise<Record<string, QueueMark>> {
 }
 
 /** `null` clears a field; an item with no field left is forgotten. */
-export function setMarks(changes: { key: string; snoozedUntil?: string | null; askedAt?: string | null }[]): Promise<Record<string, QueueMark>> {
+export function setMarks(changes: { key: string; snoozedUntil?: string | null; askedAt?: string | null; answeredAt?: string | null }[]): Promise<Record<string, QueueMark>> {
   const run = chain.then(async () => {
     const now = new Date();
     const next = { ...(await getMarks()) };
     for (const c of changes) {
       if (!KEY.test(c.key)) continue;
       const mark: QueueMark = { ...next[c.key], updatedAt: now.toISOString() };
-      for (const field of ['snoozedUntil', 'askedAt'] as const) {
+      for (const field of ['snoozedUntil', 'askedAt', 'answeredAt'] as const) {
         const value = c[field];
         if (value === null) delete mark[field];
         else if (typeof value === 'string' && !isNaN(Date.parse(value))) mark[field] = value;
       }
-      if (mark.snoozedUntil || mark.askedAt) next[c.key] = mark;
+      if (mark.snoozedUntil || mark.askedAt || mark.answeredAt) next[c.key] = mark;
       else delete next[c.key];
     }
     for (const [key, mark] of Object.entries(next)) {

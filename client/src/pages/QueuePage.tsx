@@ -6,13 +6,14 @@ import { toast } from 'sonner'
 import { api } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import { GROUPS, nextMorning, plainTitle, type QueueItem } from '@/lib/queue'
+import { getDraft } from '@/lib/drafts'
 import { pendingActions, usePendingActions } from '@/lib/pendingActions'
 import { useQueue } from '@/hooks/useQueue'
 import { useQueueActions } from '@/hooks/useQueueActions'
 import { useTabs } from '@/hooks/useTabs'
 import { useTerminalTabs } from '@/hooks/useTerminalTabs'
 import { SessionStatusIcon } from '@/components/terminals/SessionStatusIcon'
-import { QueueDetail, type ItemAction } from '@/components/queue/QueueDetail'
+import { QueueDetail, demandDraft, type ItemAction } from '@/components/queue/QueueDetail'
 import { CodePanel } from '@/components/queue/CodePanel'
 import { ClientPanel } from '@/components/queue/ClientPanel'
 import { SessionScreen, openSession } from '@/components/queue/SessionScreen'
@@ -73,7 +74,9 @@ export function QueuePage() {
   // Settling an item leaves the next one in its place already open.
   const current = items.find(i => i.id === selectedId) ?? (selectedId ? parked.find(i => i.id === selectedId && !taken.has(i.id)) : undefined) ?? items[Math.min(lastIndex.current, items.length - 1)]
   const index = current ? items.indexOf(current) : -1
+  // Pinned as soon as it is on the screen: new items above must not swap what is being read.
   useEffect(() => { if (index >= 0) lastIndex.current = index }, [index])
+  useEffect(() => { if (current && current.id !== selectedId) setSelectedId(current.id) }, [current, selectedId])
   useEffect(() => { listRef.current?.querySelector('[data-current="true"]')?.scrollIntoView({ block: 'nearest' }) }, [current?.id])
 
   const batch = items.filter(i => marked.has(i.id))
@@ -117,7 +120,13 @@ export function QueuePage() {
   const reviews = batch.filter(i => i.kind === 'review')
   const batchActions: ItemAction[] = []
   const approveBatch = (run: boolean) => {
-    actions.act(demands.map(i => i.id), `${demands.length} requests created${run ? ', agents starting' : ''}`, () => actions.approve(demands.map(i => ({ d: i.demand })), run))
+    // What was corrected in each one goes along, as it does one by one.
+    const edited = demands.map(i => {
+      const title = getDraft<string>(demandDraft(i, 'title')) ?? i.demand.title
+      const description = getDraft<string>(demandDraft(i, 'description')) ?? i.demand.description
+      return { d: i.demand, edit: title !== i.demand.title || description !== i.demand.description ? { title, description } : undefined }
+    })
+    actions.act(demands.map(i => i.id), `${demands.length} requests created${run ? ', agents starting' : ''}`, () => actions.approve(edited, run))
     setMarked(new Set())
   }
   if (demands.length && demands.length === batch.length) {
@@ -128,7 +137,11 @@ export function QueuePage() {
   if (reviews.length && reviews.length === batch.length) {
     batchActions.push({ label: `Mark ${reviews.length} as checked`, run: () => { actions.act(reviews.map(i => i.id), `${reviews.length} deliveries checked`, () => actions.markSeen(reviews.map(i => i.task))); setMarked(new Set()) } })
   }
-  useEffect(() => { if (batch.length > 1) actionsRef.current = batchActions })
+  useEffect(() => {
+    if (batch.length < 2) return
+    actionsRef.current = batchActions
+    return () => { actionsRef.current = [] }
+  })
 
   // One listener, always reading the latest closure.
   const onKey = useRef<(e: KeyboardEvent) => void>(() => {})

@@ -18,7 +18,7 @@ export function useQueue() {
   const on = !!status?.configured
   const review = useQuery({ queryKey: ['inbox-review'], queryFn: api.getInboxReview, enabled: on, refetchInterval: 30_000, retry: false })
   const inbox = useQuery({ queryKey: ['inbox-queue'], queryFn: api.getInboxQueue, enabled: on, refetchInterval: 30_000, retry: false })
-  const marks = useQuery({ queryKey: ['queue-marks'], queryFn: api.getQueueMarks, staleTime: 60_000 })
+  const marks = useQuery({ queryKey: ['queue-marks'], queryFn: api.getQueueMarks, refetchInterval: 30_000 })
   const prep = useQuery({ queryKey: ['queue-prep'], queryFn: api.getQueuePrep, enabled: on, refetchInterval: 15_000, retry: false })
 
   // Moves a snoozed item back on its own.

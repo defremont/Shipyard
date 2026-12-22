@@ -15,6 +15,8 @@ export function setDraft(key: string, value: unknown) {
   listeners.forEach(l => l())
 }
 
+export const getDraft = <T,>(key: string) => drafts.get(key) as T | undefined
+
 export function useDraft<T>(key: string, initial: T): [T, (value: T | undefined) => void] {
   const stored = useSyncExternalStore(subscribe, () => drafts.get(key)) as T | undefined
   return [stored === undefined ? initial : stored, useCallback((value: T | undefined) => setDraft(key, value), [key])]
