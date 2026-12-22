@@ -1311,6 +1311,37 @@ Shipyard so le):
 **Migracao v2 → v3**: integracoes Trello/ClickUp pre-existentes sao descartadas (creds
 globais sao mantidas) — usuarios reconectam cada milestone manualmente.
 
+### Fila (tela inicial, `/`)
+- `pages/QueuePage.tsx`: uma lista só com o que espera o dono, de todos os
+  projetos. O Dashboard passou para `/dashboard`; sem projeto nenhum, a `/`
+  ainda mostra o Dashboard (é onde vive o primeiro uso). O app não reabre mais
+  na última aba de projeto.
+- A fila **não guarda itens**. `lib/queue.ts` (puro, sem React) deriva tudo das
+  sessões, das tarefas e do inbox: agente perguntando, bloqueio ou aviso ao
+  cliente, demanda em revisão, entrega não vista. Entrega só entra se veio de
+  cliente e tem até 14 dias; o resto fica em "Other finished work". Projeto fora
+  da lista do Shipyard não aparece.
+- `data/queue-state.json` (`queueStore.ts`, `/api/queue/marks`) guarda só as
+  marcas: adiado até uma data, cliente perguntado. Demanda com mensagem nova
+  depois da marca volta sozinha.
+- **Toda ação espera 6 s antes de acontecer** (`lib/pendingActions.ts`): desfazer
+  (Z) é ela nunca ter ocorrido. Fechar a janela nesse intervalo descarta a ação e
+  o item continua na fila. Ação nova na fila passa por `actions.act`.
+- **Mensagem a cliente sai uma por vez, depois de lida**, nunca em lote nem por
+  timer. A chave de `/api/inbox/send` é o hash de item, contato e texto:
+  repetir não envia de novo. Com mais de um contato no projeto, nada vem escolhido.
+- Rotas do inbox: `/api/inbox/queue`, `/send`, `/queue/asks`, `/queue/deliveries`,
+  `/queue/notices`. Inbox sem essa versão responde 404 e `features` vem vazio: a
+  tela troca Enviar por Copiar. A resposta do cliente no portal é aplicada em
+  `settlePortalAnswers` (`inboxService.ts`), gravada em `settled` antes do ack.
+- `task.internal`: vai no catálogo e o portal esconde a tarefa.
+- **Leitura antecipada** (`queuePrep.ts`, `data/queue-prep.json`): um `claude -p`
+  por demanda nova, só com Read/Grep/Glob, sem shell, rede nem MCP, porque o texto
+  do cliente entra no prompt. Um por vez, teto por dia, liga e desliga no rodapé.
+  Só sugere; `cleanResult` descarta tarefa que não existe.
+- `GET /git/delivery`: commits de uma tarefa em todos os sub-repos. Vale o hash
+  citado na resolução; sem ele, a janela da tarefa. "Enviado" é perguntado ao git.
+
 ### WhatsApp inbox (demandas de clientes → tarefas)
 - Servico proprio em `C:\Code\dcoder\whatsapp-inbox` (Railway, projeto Personal Projects,
   servico `whatsapp-inbox` + `Postgres-hBRV` + volume `/data`), ao lado do

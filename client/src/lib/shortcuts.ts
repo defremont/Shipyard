@@ -27,6 +27,20 @@ export const SHORTCUTS: ShortcutGroup[] = [
     ],
   },
   {
+    scope: 'Queue',
+    items: [
+      { keys: '1 / 2 / 3', label: 'The actions of the open item' },
+      { keys: 'J / K', label: 'Next and previous item (with Shift, select them)' },
+      { keys: 'Z', label: 'Undo the last action, while its message is on the screen' },
+      { keys: 'H', label: 'Later: back the next working day at 9:00' },
+      { keys: 'X', label: 'Select the item; also Ctrl+click and Shift+click' },
+      { keys: 'N', label: 'New request; Ctrl+V outside a field does it with the copied text' },
+      { keys: '[ / ]', label: 'Show or hide the list and the side panel' },
+      { keys: 'Ctrl+J', label: 'Show or hide the terminals' },
+      { keys: 'Alt+1 … 9', label: 'Open a project tab' },
+    ],
+  },
+  {
     scope: 'Tabs',
     items: [
       { keys: 'Ctrl+W', label: 'Close the active editor or project tab', desktopOnly: true },

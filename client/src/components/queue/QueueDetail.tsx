@@ -5,7 +5,7 @@ import { formatDistanceToNow } from 'date-fns'
 import { toast } from 'sonner'
 import { api, type InboxReviewDemand } from '@/lib/api'
 import { cn } from '@/lib/utils'
-import { contactsFor, nextMorning, openDoubts, questionsMessage, type AgentItem, type BlockerItem, type DemandItem, type NoticeItem, type QueueItem, type ReviewItem } from '@/lib/queue'
+import { contactsFor, nextMorning, openDoubts, plainTitle, questionsMessage, type AgentItem, type BlockerItem, type DemandItem, type NoticeItem, type QueueItem, type ReviewItem } from '@/lib/queue'
 import { setDraft, useDraft } from '@/lib/drafts'
 import { getTaskOutcome } from '@/lib/taskOutcome'
 import { useAllDeployStatus } from '@/hooks/useDeploy'
@@ -61,7 +61,7 @@ function Shell({ item, data, meta, title, children, footer, buttons, actionsRef,
             <span>{project || 'No project'}</span>{meta}
             {item.since && <span title={new Date(item.since).toLocaleString()}>{formatDistanceToNow(new Date(item.since), { addSuffix: true })}</span>}
           </div>
-          {title ?? <h2 className="text-balance text-[20px] font-semibold leading-snug tracking-tight">{item.title}</h2>}
+          {title ?? <h2 className="text-balance text-[20px] font-semibold leading-snug tracking-tight">{plainTitle(item.title)}</h2>}
           {children}
         </div>
       </div>
@@ -200,8 +200,8 @@ function DemandDetail(props: Props<DemandItem>) {
   return (
     <Shell {...props} buttons={buttons}
       meta={<><span>{d.contact_name}</span><span className="font-mono">#{d.seq}</span>{d.kind === 'admin' && <span>not code</span>}</>}
-      title={<textarea value={title} onChange={e => setTitle(e.target.value.replace(/\n/g, ' '))} rows={Math.min(3, Math.ceil(title.length / 58) || 1)} aria-label="Title"
-        className="block w-full resize-none bg-transparent text-[20px] font-semibold leading-snug tracking-tight outline-none" />}
+      title={<textarea value={title} onChange={e => setTitle(e.target.value.replace(/\n/g, ' '))} rows={1} aria-label="Title"
+        className="block w-full resize-none [field-sizing:content] bg-transparent text-[20px] font-semibold leading-snug tracking-tight outline-none" />}
       footer={mode !== 'none' && (
         <>
           <MessageComposer out={out} contacts={contacts} inbox={data.inbox} label={mode === 'reply' ? 'Answer' : 'Question'} />

@@ -151,6 +151,11 @@ export function citedHashes(text: string): string[] {
   return [...new Set(found.filter(h => /\d/.test(h) && /[a-f]/.test(h)))].slice(0, 12)
 }
 
+/** Board cards come with status emojis in front ("⬜ 🔧 [FIN] …"); the list already says the status. */
+export function plainTitle(title: string): string {
+  return title.replace(/^(?:[\p{Extended_Pictographic}\uFE0F\u200D]|\s)+/u, '') || title
+}
+
 /** One message out of several questions, in the client's language. */
 export function questionsMessage(name: string, questions: string[]): string {
   const first = name.trim().split(/\s+/)[0]

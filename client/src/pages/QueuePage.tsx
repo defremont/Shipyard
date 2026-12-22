@@ -5,7 +5,7 @@ import { format, formatDistanceToNowStrict } from 'date-fns'
 import { toast } from 'sonner'
 import { api } from '@/lib/api'
 import { cn } from '@/lib/utils'
-import { GROUPS, nextMorning, type QueueItem } from '@/lib/queue'
+import { GROUPS, nextMorning, plainTitle, type QueueItem } from '@/lib/queue'
 import { pendingActions, usePendingActions } from '@/lib/pendingActions'
 import { useQueue } from '@/hooks/useQueue'
 import { useQueueActions } from '@/hooks/useQueueActions'
@@ -197,7 +197,7 @@ export function QueuePage() {
   const row = (item: QueueItem, note?: string) => (
     <button key={item.id} type="button" data-current={item === current} aria-current={item === current} onClick={e => select(item, e)}
       className={cn('block w-full select-none px-4 py-2 text-left hover:bg-accent/60', item === current && 'bg-accent', marked.has(item.id) && 'bg-accent shadow-[inset_2px_0_0_hsl(var(--foreground))]')}>
-      <span className="line-clamp-2 text-[13px] font-medium leading-snug">{item.title}</span>
+      <span className="line-clamp-2 text-[13px] font-medium leading-snug">{plainTitle(item.title)}</span>
       <span className="mt-0.5 flex gap-2 text-[11.5px] text-subtle-foreground">
         <span className="truncate">{name(item.projectId)}{item.kind === 'demand' && item.demand.contact_name !== name(item.projectId) ? ` · ${item.demand.contact_name}` : ''}</span>
         {item.kind === 'demand' && item.prep?.result?.alreadyDone && <span className="shrink-0 text-warning">may be done</span>}
@@ -267,7 +267,7 @@ export function QueuePage() {
           {batch.length > 1 ? (
             <div className="px-7 pt-6">
               <h2 className="text-[20px] font-semibold tracking-tight">{batch.length} selected</h2>
-              <ul className="mt-3 max-w-[720px] text-[13px]">{batch.map(i => <li key={i.id} className="border-t py-1.5 leading-snug last:border-b">{i.title}<span className="ml-2 text-subtle-foreground">{name(i.projectId)}</span></li>)}</ul>
+              <ul className="mt-3 max-w-[720px] text-[13px]">{batch.map(i => <li key={i.id} className="border-t py-1.5 leading-snug last:border-b">{plainTitle(i.title)}<span className="ml-2 text-subtle-foreground">{name(i.projectId)}</span></li>)}</ul>
               <div className="mt-4 flex flex-wrap gap-1.5">
                 {batchActions.map((a, i) => <button key={a.label} type="button" disabled={a.disabled} title={a.title} onClick={a.run} className={cn('h-8 rounded-md border px-3 text-[13px] disabled:opacity-45', i === 0 ? 'border-primary bg-primary font-medium text-primary-foreground' : 'border-input hover:bg-accent')}>{a.label}</button>)}
                 <button type="button" onClick={() => later(batch)} className="h-8 rounded-md border border-input px-3 text-[13px] hover:bg-accent">Later</button>
@@ -277,7 +277,7 @@ export function QueuePage() {
           ) : current ? (
             index < 0 ? (
               <div className="px-7 pt-6">
-                <h2 className="text-[20px] font-semibold leading-snug tracking-tight">{current.title}</h2>
+                <h2 className="text-[20px] font-semibold leading-snug tracking-tight">{plainTitle(current.title)}</h2>
                 <p className="mt-1 text-[13px] text-muted-foreground">{name(current.projectId)} · {data.queue.waiting.includes(current) ? 'The client was asked; it returns when something new arrives.' : 'Put off until later.'}</p>
                 <button type="button" onClick={() => void actions.backToQueue([current.id])} className="mt-4 h-8 rounded-md border border-primary bg-primary px-3 text-[13px] font-medium text-primary-foreground">Bring back to the queue</button>
               </div>
