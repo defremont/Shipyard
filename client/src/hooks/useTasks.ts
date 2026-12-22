@@ -71,6 +71,8 @@ export interface Task {
   needsReview?: boolean
   /** Last client follow-up from the WhatsApp inbox appended to this task. */
   followUpAt?: string
+  /** Never shown in the client's portal. */
+  internal?: boolean
   subtasks?: { id: string; title: string; done: boolean }[]
   /** Pulled from the remote board (Trello) — read-only in Shipyard. */
   attachments?: TaskAttachment[]

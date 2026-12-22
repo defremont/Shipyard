@@ -159,10 +159,10 @@ export function ProjectsView() {
       {/* Quick links */}
       <div className="px-2 pt-2 pb-1 space-y-0.5 shrink-0">
         <Link
-          to="/"
+          to="/dashboard"
           className={cn(
             'flex items-center gap-2 px-2 py-1 rounded-md text-[12px] transition-colors',
-            location.pathname === '/'
+            location.pathname === '/dashboard'
               ? 'bg-accent text-foreground font-medium'
               : 'text-muted-foreground hover:bg-accent/50 hover:text-foreground'
           )}

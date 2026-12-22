@@ -159,7 +159,7 @@ export function TabBar({ embedded = false }: { embedded?: boolean }) {
     () => new Map((projects || []).map(project => [project.id, project])),
     [projects]
   )
-  const isHome = ['/', '/tasks', '/settings', '/help', '/logs'].includes(location.pathname)
+  const isHome = ['/', '/dashboard', '/tasks', '/settings', '/help', '/logs'].includes(location.pathname)
 
   return (
     <div className={cn(
@@ -169,8 +169,8 @@ export function TabBar({ embedded = false }: { embedded?: boolean }) {
         : 'h-9 shrink-0 border-b bg-card px-1'
     )}>
       <button
-        aria-label="Home"
-        title="Home"
+        aria-label="Queue"
+        title="Queue — everything that waits for you"
         className={cn(
           'app-no-drag flex h-7 w-7 shrink-0 items-center justify-center rounded transition-colors',
           isHome

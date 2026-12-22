@@ -6,6 +6,7 @@ import {
   Settings,
   HelpCircle,
   LayoutDashboard,
+  ListChecks,
   LayoutGrid,
   ScrollText,
   TextSearch,
@@ -181,7 +182,8 @@ export function GlobalSearch() {
   }, [openFileForProject, openTab])
 
   const commands = useMemo<Command[]>(() => [
-    { id: 'dashboard', label: 'Go to Dashboard', icon: LayoutDashboard, run: () => navigate('/') },
+    { id: 'dashboard', label: 'Go to Dashboard', icon: LayoutDashboard, run: () => navigate('/dashboard') },
+    { id: 'queue', label: 'Go to Queue', icon: ListChecks, run: () => navigate('/') },
     { id: 'tasks', label: 'All Tasks', icon: ClipboardList, run: () => navigate('/tasks') },
     { id: 'agents', label: 'Agents', icon: LayoutGrid, run: () => navigate('/agents') },
     {

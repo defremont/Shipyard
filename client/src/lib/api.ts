@@ -213,6 +213,87 @@ export interface InboxReview {
   demands: InboxReviewDemand[]
 }
 
+// ── Queue ────────────────────────────────────────────────
+
+export interface QueueMark { snoozedUntil?: string; askedAt?: string; updatedAt: string }
+
+/** Someone the inbox talks to on WhatsApp. */
+export interface QueueContact {
+  jid: string
+  name: string
+  phone: string | null
+  projectIds: string[]
+  canSend: boolean
+  reason?: string
+  portalUrl: string | null
+}
+
+/** "Your request is done", written by the inbox and not sent yet. */
+export interface InboxNotice {
+  id: string
+  jid: string
+  client: string
+  projectId: string | null
+  text: string
+  edited: boolean
+  createdAt: string
+  tasks: { demandId: string; seq: number; title: string; taskId: string | null; taskNumber: number | null }[]
+}
+
+export interface PortalAsk {
+  id: string
+  projectId: string
+  demandId: string | null
+  taskId: string | null
+  title: string
+  questions: { q: string; a?: string }[]
+  status: 'open' | 'answered' | 'cancelled'
+  createdAt: string
+  author: string | null
+}
+
+export interface PortalDelivery {
+  id: string
+  projectId: string
+  taskId: string
+  taskNumber: number | null
+  title: string
+  summary: string
+  status: 'waiting' | 'accepted' | 'changes' | 'cancelled'
+  createdAt: string
+  author: string | null
+  comment: string | null
+}
+
+export interface InboxQueue {
+  /** Empty when the connected inbox does not have these routes yet. */
+  features: ('send' | 'ask' | 'deliver')[]
+  sendReady: boolean
+  contacts: QueueContact[]
+  notices: InboxNotice[]
+  asks: PortalAsk[]
+  deliveries: PortalDelivery[]
+}
+
+export interface PrepResult {
+  alreadyDone?: { task: number; why: string }
+  target?: { task: number | null; why: string }
+  doubts: { q: string; answer: string; evidence: string[] }[]
+  note?: string
+  reply?: string
+}
+export interface PrepItem { version: string; status: 'running' | 'done' | 'failed'; at: string; result?: PrepResult; error?: string }
+export interface PrepState { auto: boolean; dailyCap: number; usedToday: number; waiting: string[]; items: Record<string, PrepItem> }
+
+export interface DeliveryCommit extends TaskCommit {
+  /** Sub-repository, null for the project root. */
+  repo: string | null
+  /** The task's outcome names this commit; otherwise it only falls in the task's window. */
+  cited: boolean
+  /** null: the repo has no remote. */
+  pushed: boolean | null
+}
+
 /** A demand the last syncs turned into a task or a note (GET /inbox/deliveries). */
 export interface InboxDelivery {
   demandId: string
@@ -725,11 +806,30 @@ export const api = {
     return request(`/projects/${projectId}/deploy${query}`, { method: 'DELETE' })
   },
 
+  // Queue
+  getQueueMarks: () => request<{ marks: Record<string, QueueMark> }>('/queue/marks'),
+  setQueueMarks: (changes: { key: string; snoozedUntil?: string | null; askedAt?: string | null }[]) =>
+    request<{ marks: Record<string, QueueMark> }>('/queue/marks', { method: 'POST', body: JSON.stringify({ changes }) }),
+  getQueuePrep: () => request<PrepState>('/queue/prep'),
+  configureQueuePrep: (body: { auto?: boolean; dailyCap?: number }) => request<PrepState>('/queue/prep', { method: 'PATCH', body: JSON.stringify(body) }),
+  prepareDemand: (demand: InboxReviewDemand) => request<{ ok: boolean }>('/queue/prep', { method: 'POST', body: JSON.stringify({ demand }) }),
+  getInboxQueue: () => request<InboxQueue>('/inbox/queue'),
+  sendToClient: (body: { key: string; jid: string; text: string; noticeId?: string; demandIds?: string[] }) =>
+    request<{ ok: boolean; sentAt: string; duplicate?: boolean }>('/inbox/send', { method: 'POST', body: JSON.stringify(body) }),
+  updateInboxNotice: (id: string, body: { text?: string; state?: 'sent' | 'dismissed' | 'pending' }) =>
+    request<{ ok: boolean }>(`/inbox/queue/notices/${encodeURIComponent(id)}`, { method: 'POST', body: JSON.stringify(body) }),
+  askInPortal: (body: { key: string; projectId: string; jid?: string; demandId?: string; taskId?: string; title: string; questions: string[] }) =>
+    request<{ ask: PortalAsk }>('/inbox/queue/asks', { method: 'POST', body: JSON.stringify(body) }),
+  deliverInPortal: (body: { key: string; projectId: string; taskId: string; taskNumber?: number; title: string; summary: string }) =>
+    request<{ delivery: PortalDelivery }>('/inbox/queue/deliveries', { method: 'POST', body: JSON.stringify(body) }),
+  getGitDelivery: (projectId: string, o: { since?: string; until?: string; hashes: string[] }) =>
+    request<{ repos: number; commits: DeliveryCommit[] }>(`/projects/${projectId}/git/delivery?${new URLSearchParams({ ...(o.since ? { since: o.since } : {}), ...(o.until ? { until: o.until } : {}), hashes: o.hashes.join(',') })}`),
+
   // WhatsApp inbox
   getInboxStatus: () => request<InboxStatus>('/inbox'),
   getInboxReview: () => request<InboxReview>('/inbox/review'),
   getInboxReviewCount: () => request<{ count: number }>('/inbox/review?summary=1'),
-  updateInboxDemand: (id: string, body: Partial<{ title: string; description: string; priority: string; effort: number | null; projectId: string | null; kind: 'code' | 'admin'; targetTaskId: string | null }>) =>
+  updateInboxDemand: (id: string, body: Partial<{ title: string; description: string; priority: string; effort: number | null; projectId: string | null; kind: 'code' | 'admin'; targetTaskId: string | null; doubts: InboxReviewDemand['doubts'] }>) =>
     request<{ ok: boolean }>(`/inbox/review/${encodeURIComponent(id)}`, { method: 'PATCH', body: JSON.stringify(body) }),
   approveInboxDemand: (id: string) => request<{ ok: boolean }>(`/inbox/review/${encodeURIComponent(id)}/approve`, { method: 'POST', body: '{}' }),
   discardInboxDemand: (id: string) => request<{ ok: boolean }>(`/inbox/review/${encodeURIComponent(id)}/discard`, { method: 'POST', body: '{}' }),

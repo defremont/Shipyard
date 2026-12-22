@@ -397,7 +397,8 @@ function createApplicationMenu() {
     {
       label: 'File',
       submenu: [
-        { label: 'Dashboard', accelerator: 'CmdOrCtrl+Shift+D', click: () => sendMenuAction('navigate:/') },
+        { label: 'Queue', click: () => sendMenuAction('navigate:/') },
+        { label: 'Dashboard', accelerator: 'CmdOrCtrl+Shift+D', click: () => sendMenuAction('navigate:/dashboard') },
         { label: 'Tasks', click: () => sendMenuAction('navigate:/tasks') },
         { type: 'separator' },
         { label: 'New Task', accelerator: 'CmdOrCtrl+N', registerAccelerator: false, click: () => sendMenuAction('new-task-request') },

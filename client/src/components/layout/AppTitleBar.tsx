@@ -82,7 +82,8 @@ export function AppTitleBar() {
         </DropdownMenuTrigger>
         <DropdownMenuContent align="start" className="w-44">
           <MenuGroup label="File">
-            <DropdownMenuItem onClick={() => navigate('/')}>Dashboard<Shortcut>Ctrl+Shift+D</Shortcut></DropdownMenuItem>
+            <DropdownMenuItem onClick={() => navigate('/')}>Queue</DropdownMenuItem>
+            <DropdownMenuItem onClick={() => navigate('/dashboard')}>Dashboard<Shortcut>Ctrl+Shift+D</Shortcut></DropdownMenuItem>
             <DropdownMenuItem onClick={() => navigate('/tasks')}>Tasks</DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuItem onClick={() => dispatch('new-task-request')}>New Task<Shortcut>Ctrl+N</Shortcut></DropdownMenuItem>
