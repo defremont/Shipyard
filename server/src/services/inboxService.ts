@@ -312,7 +312,15 @@ export const queue = {
     const c = await load();
     return (c.url && c.token && (await fetchQueue())) || NO_QUEUE;
   },
-  post: (path: string, body: unknown) => relay<any>('POST', `/api/shipyard/${path}`, body),
+  post: async (path: string, body: unknown) => {
+    const res = await relay<any>('POST', `/api/shipyard/${path}`, body);
+    // The portal only shows what is about a task in the catalog: a task created minutes ago is not there yet.
+    if (path === 'asks' || path === 'deliveries') {
+      catalogMemo = null;
+      syncNow().catch(() => {});
+    }
+    return res;
+  },
 };
 
 /**

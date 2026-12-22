@@ -266,9 +266,10 @@ function DemandDetail(props: Props<DemandItem>) {
   )
 }
 
+/** A new key every time: the inbox updates what is still open for the same request, and an answered round is not reopened. */
 const askPortal = async (demands: InboxReviewDemand[], jid: string) => {
   for (const d of demands) {
-    if (d.project_id) await api.askInPortal({ key: `demand:${d.id}`, projectId: d.project_id, jid, demandId: d.id, title: clip(d.title, 200), questions: openDoubts(d).map(q => clip(q, 2000)) })
+    if (d.project_id) await api.askInPortal({ key: crypto.randomUUID(), projectId: d.project_id, jid, demandId: d.id, title: clip(d.title, 200), questions: openDoubts(d).map(q => clip(q, 2000)) })
   }
 }
 
@@ -339,7 +340,7 @@ function BlockerDetail(props: Props<BlockerItem>) {
   const portal = async (jid?: string) => {
     if (!data.inbox.features.includes('ask')) return
     for (const { task: t } of included) {
-      await api.askInPortal({ key: `task:${t.id}:${t.blocker!.askedAt}`, projectId: t.projectId, taskId: t.id, jid, title: clip(t.title, 200), questions: [clip(t.blocker!.questions, 2000)] })
+      await api.askInPortal({ key: crypto.randomUUID(), projectId: t.projectId, taskId: t.id, jid, title: clip(t.title, 200), questions: [clip(t.blocker!.questions, 2000)] })
     }
   }
   const send = () => {
@@ -467,7 +468,7 @@ function ReviewDetail(props: Props<ReviewItem>) {
 
   const feedback = [...comments.map(c => `${c.file}:${c.line} — ${c.text}`), note.trim()].filter(Boolean).join('\n')
   const accept = () => actions.act([item.id], `#${task.number ?? '?'} checked`, async () => {
-    if (hand && canHand) await api.deliverInPortal({ key: `task:${task.id}:${task.doneAt || task.updatedAt}`, projectId: task.projectId, taskId: task.id, taskNumber: task.number, title: clip(task.title, 200), summary: clip(outcome.resolution || task.description || task.title, 2000) })
+    if (hand && canHand) await api.deliverInPortal({ key: crypto.randomUUID(), projectId: task.projectId, taskId: task.id, taskNumber: task.number, title: clip(task.title, 200), summary: clip(outcome.resolution || task.description || task.title, 2000) })
     await api.updateTask(task.projectId, task.id, { needsReview: false })
   })
   const giveBack = () => actions.act([item.id], `#${task.number ?? '?'} sent back to the agent`, async () => {

@@ -1329,16 +1329,20 @@ globais sao mantidas) — usuarios reconectam cada milestone manualmente.
   o item continua na fila. Ação nova na fila passa por `actions.act`.
 - **Mensagem a cliente sai uma por vez, depois de lida**, nunca em lote nem por
   timer. A chave de `/api/inbox/send` é o hash de item, contato e texto:
-  repetir não envia de novo. Com mais de um contato no projeto, nada vem escolhido.
+  repetir não envia de novo. O contato só vem escolhido
+  quando o pedido o identifica (`namedContact`); senão, o dono escolhe.
 - Rotas do inbox: `/api/inbox/queue`, `/send`, `/queue/asks`, `/queue/deliveries`,
   `/queue/notices`. Inbox sem essa versão responde 404 e `features` vem vazio: a
   tela troca Enviar por Copiar. A resposta do cliente no portal é aplicada em
-  `settlePortalAnswers` (`inboxService.ts`), gravada em `settled` antes do ack.
+  `settlePortalAnswers` (`inboxService.ts`), gravada em `settled` antes do ack; vira o item
+  "the client answered" (marca `answeredAt`). Criar pergunta ou entrega refaz o
+  catálogo na hora: o portal só mostra tarefa que está nele.
 - `task.internal`: vai no catálogo e o portal esconde a tarefa.
 - **Leitura antecipada** (`queuePrep.ts`, `data/queue-prep.json`): um `claude -p`
   por demanda nova, só com Read/Grep/Glob, sem shell, rede nem MCP, porque o texto
   do cliente entra no prompt. Um por vez, teto por dia, liga e desliga no rodapé.
-  Só sugere; `cleanResult` descarta tarefa que não existe.
+  Só sugere; `cleanResult` descarta tarefa que não existe. `--setting-sources`,
+  `--permission-mode` e `--disallowedTools` barram arquivo fora do projeto e `.env`.
 - `GET /git/delivery`: commits de uma tarefa em todos os sub-repos. Vale o hash
   citado na resolução; sem ele, a janela da tarefa. "Enviado" é perguntado ao git.
 

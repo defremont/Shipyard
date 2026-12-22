@@ -133,7 +133,7 @@ export function contactsFor(item: QueueItem, contacts: QueueContact[]): QueueCon
   if (item.kind === 'client' && item.what === 'notice') return contacts.filter(c => c.jid === item.notice.jid)
   const ofProject = contacts.filter(c => item.projectId && c.projectIds.includes(item.projectId))
   if (item.kind !== 'demand') return ofProject
-  const asker = contacts.filter(c => c.name === item.demand.contact_name)
+  const asker = contacts.filter(c => (item.demand.jid ? c.jid === item.demand.jid : c.name === item.demand.contact_name))
   return [...asker, ...ofProject.filter(c => !asker.includes(c))]
 }
 
@@ -142,7 +142,7 @@ const words = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').
 /** The contact the item names, when it names exactly one. Otherwise the owner picks. */
 export function namedContact(item: QueueItem, contacts: QueueContact[]): string {
   const hits = contacts.filter(c => {
-    if (item.kind === 'demand') return c.name === item.demand.contact_name
+    if (item.kind === 'demand') return item.demand.jid ? c.jid === item.demand.jid : c.name === item.demand.contact_name
     if (item.kind !== 'client') return false
     if (item.what === 'notice') return c.jid === item.notice.jid
     const first = words(c.name)[0]

@@ -199,6 +199,8 @@ export interface InboxReviewDemand {
   kind: 'code' | 'admin'
   project_id: string | null
   contact_name: string
+  /** WhatsApp contact that asked; absent on an older inbox. */
+  jid?: string
   created_at: string
   merged_at: string | null
   doubts: { q: string; answer?: string; dismissed?: boolean }[]
