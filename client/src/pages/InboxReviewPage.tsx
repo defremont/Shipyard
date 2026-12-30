@@ -1,12 +1,12 @@
-import { memo, useMemo, useState } from 'react'
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { AlertTriangle, ExternalLink, Link2, Send, X } from 'lucide-react'
+import { AlertTriangle, ChevronDown, ChevronRight, ExternalLink, Link2, Send, X } from 'lucide-react'
 import { toast } from 'sonner'
-import { formatDistanceToNow } from 'date-fns'
 import { api, type InboxReviewDemand } from '@/lib/api'
 import { useProjects } from '@/hooks/useProjects'
 import { useInboxStatus } from '@/hooks/useInbox'
 import type { Task } from '@/hooks/useTasks'
+import { shortAgo } from '@/lib/activityFeed'
 import { cn } from '@/lib/utils'
 
 /**
@@ -32,15 +32,48 @@ function useProjectTasks(projectId: string | null) {
   })
 }
 
-const DemandCard = memo(function DemandCard({ d, projects, webUrl }: {
+/** Clients folded by hand stay folded the next time the page opens. */
+const CLOSED_KEY = 'shipyard:inbox-review-closed'
+
+function readClosed(): Set<string> {
+  try {
+    const saved = JSON.parse(localStorage.getItem(CLOSED_KEY) || '[]')
+    if (Array.isArray(saved)) return new Set(saved)
+  } catch { /* storage unavailable */ }
+  return new Set()
+}
+
+function toggled(set: Set<string>, key: string): Set<string> {
+  const next = new Set(set)
+  if (!next.delete(key)) next.add(key)
+  return next
+}
+
+const clientKey = (d: InboxReviewDemand) => d.jid || d.contact_name
+
+/** Editable copy of a server value: follows it until the user types over it. */
+function useDraft(server: string) {
+  const [value, setValue] = useState(server)
+  const last = useRef(server)
+  useEffect(() => {
+    const previous = last.current
+    last.current = server
+    setValue(current => current === previous ? server : current)
+  }, [server])
+  return [value, setValue] as const
+}
+
+const DemandCard = memo(function DemandCard({ d, open, onToggle, projects, webUrl }: {
   d: InboxReviewDemand
+  open: boolean
+  onToggle: (id: string) => void
   projects: { id: string; name: string }[]
   webUrl: string
 }) {
   const queryClient = useQueryClient()
-  const [title, setTitle] = useState(d.title)
-  const [description, setDescription] = useState(d.description)
-  const { data: tasks } = useProjectTasks(d.project_id)
+  const [title, setTitle] = useDraft(d.title)
+  const [description, setDescription] = useDraft(d.description)
+  const { data: tasks } = useProjectTasks(open ? d.project_id : null)
   const options = useMemo(() => {
     const list = tasks || []
     return [...list.filter(t => t.status !== 'done'), ...list.filter(t => t.status === 'done').slice(0, 30)]
@@ -72,24 +105,67 @@ const DemandCard = memo(function DemandCard({ d, projects, webUrl }: {
 
   const openDoubts = d.doubts.filter(x => !x.answer && !x.dismissed)
   const busy = update.isPending || approve.isPending || discard.isPending
+  const projectName = projects.find(p => p.id === d.project_id)?.name
+  const Chevron = open ? ChevronDown : ChevronRight
+
+  const sendButton = (
+    <button disabled={busy || !d.project_id} onClick={() => approve.mutate()}
+      // Keeps the focus in the field: its blur would start a save and disable
+      // this button before the click lands. Sending saves the text anyway.
+      onMouseDown={e => e.preventDefault()}
+      title={d.project_id ? 'Send to Shipyard' : 'Pick a project first'}
+      className="inline-flex h-6 shrink-0 items-center gap-1 rounded bg-primary px-2 text-[11px] font-medium text-primary-foreground disabled:opacity-50">
+      <Send className="h-3 w-3" />Send
+    </button>
+  )
+
+  if (!open) {
+    return (
+      <article className={cn('flex items-center gap-2 rounded-md border bg-card pr-2 transition-colors hover:border-muted-foreground/30', d.duplicate_of && 'border-warning/40')}>
+        <button onClick={() => onToggle(d.id)} aria-expanded={false} title={title}
+          className="flex min-w-0 flex-1 items-center gap-2 py-1.5 pl-2 text-left">
+          <Chevron className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+          <span className="shrink-0 font-mono text-[10px] text-subtle-foreground">#{d.seq}</span>
+          <span className="min-w-0 flex-1 truncate text-[13px]">{title}</span>
+          <span className="flex shrink-0 items-center gap-2 text-[10px] text-subtle-foreground">
+            {d.duplicate_of && <span className="text-warning">repeats #{d.duplicate_of.seq}</span>}
+            {openDoubts.length > 0 && <span className="text-warning">{openDoubts.length} question{openDoubts.length > 1 ? 's' : ''}</span>}
+            {d.kind === 'admin' && <span>admin</span>}
+            <span className="max-w-[220px] truncate">
+              {projectName ?? 'No project'}{d.target?.taskId ? ` · note on #${d.target.number ?? '?'}` : ''}
+            </span>
+            <span className="tabular-nums" title={new Date(d.created_at).toLocaleString()}>{shortAgo(Date.parse(d.created_at), Date.now())}</span>
+          </span>
+        </button>
+        {sendButton}
+      </article>
+    )
+  }
 
   return (
     <article className={cn('anim-rise rounded-lg border bg-card', d.duplicate_of && 'border-warning/40')}>
-      <div className="flex items-start gap-2 border-b px-3 py-2">
-        <span className="mt-1 font-mono text-[10px] text-subtle-foreground">#{d.seq}</span>
+      <div className="flex items-center gap-2 border-b px-2 py-1.5">
+        <button onClick={() => onToggle(d.id)} aria-expanded aria-label="Collapse" title="Collapse"
+          className="shrink-0 text-muted-foreground hover:text-foreground">
+          <Chevron className="h-3.5 w-3.5" />
+        </button>
+        <span className="font-mono text-[10px] text-subtle-foreground">#{d.seq}</span>
         <input
           value={title}
           onChange={e => setTitle(e.target.value)}
-          onBlur={() => { if (title.trim() && title !== d.title) update.mutate({ title }) }}
+          onBlur={() => {
+            if (!title.trim()) setTitle(d.title)
+            else if (title !== d.title) update.mutate({ title })
+          }}
           className="min-w-0 flex-1 bg-transparent text-[13px] font-medium outline-none"
           aria-label="Title"
         />
-        <span className="shrink-0 text-[10px] text-subtle-foreground" title={d.created_at}>
-          {formatDistanceToNow(new Date(d.created_at), { addSuffix: true })}
+        <span className="shrink-0 text-[10px] text-subtle-foreground" title={new Date(d.created_at).toLocaleString()}>
+          {shortAgo(Date.parse(d.created_at), Date.now())}
         </span>
       </div>
 
-      <div className="grid gap-3 p-3 md:grid-cols-[1fr_minmax(260px,38%)]">
+      <div className="grid items-start gap-3 p-3 md:grid-cols-[1fr_minmax(260px,38%)]">
         <div className="min-w-0 space-y-2">
           <textarea
             value={description}
@@ -154,11 +230,12 @@ const DemandCard = memo(function DemandCard({ d, projects, webUrl }: {
           )}
         </div>
 
-        <div className="min-w-0 space-y-1.5 rounded border bg-background/50 p-2">
+        {/* A long audio scrolls in here instead of stretching the page. */}
+        <div className="scrollbar-dark max-h-60 min-w-0 space-y-1.5 overflow-y-auto rounded border bg-background/50 p-2">
           <div className="text-[11px] font-medium text-muted-foreground">{d.contact_name} said</div>
           {d.messages.length === 0 && <div className="text-[11px] text-subtle-foreground">No message linked</div>}
           {d.messages.map(m => (
-            <div key={m.id} className={cn('text-[11px] leading-relaxed', m.from_me ? 'text-subtle-foreground' : 'text-foreground/90')}>
+            <div key={m.id} className={cn('text-[11px] leading-relaxed', m.from_me ? 'text-subtle-foreground' : 'text-foreground/90', 'whitespace-pre-line break-words')}>
               <span className="mr-1 text-[10px] uppercase text-subtle-foreground">{m.from_me ? 'you' : m.kind}</span>
               {m.body || <span className="italic text-subtle-foreground">(not read yet)</span>}
             </div>
@@ -166,21 +243,17 @@ const DemandCard = memo(function DemandCard({ d, projects, webUrl }: {
         </div>
       </div>
 
-      <div className="flex items-center gap-2 border-t px-3 py-2">
+      <div className="flex items-center gap-2 border-t px-3 py-1.5">
         <a href={`${webUrl}/#/demanda/${d.id}`} target="_blank" rel="noreferrer"
           className="inline-flex items-center gap-1 text-[11px] text-muted-foreground hover:text-foreground">
           <ExternalLink className="h-3 w-3" />Web area
         </a>
         <span className="flex-1" />
         <button disabled={busy} onClick={() => discard.mutate()}
-          className="inline-flex h-7 items-center gap-1 rounded border px-2 text-xs text-muted-foreground hover:text-foreground">
-          <X className="h-3.5 w-3.5" />Discard
+          className="inline-flex h-6 items-center gap-1 rounded border px-2 text-[11px] text-muted-foreground hover:text-foreground">
+          <X className="h-3 w-3" />Discard
         </button>
-        <button disabled={busy || !d.project_id} onClick={() => approve.mutate()}
-          title={d.project_id ? 'Send to Shipyard' : 'Pick a project first'}
-          className="inline-flex h-7 items-center gap-1 rounded bg-primary px-2.5 text-xs font-medium text-primary-foreground disabled:opacity-50">
-          <Send className="h-3.5 w-3.5" />Send
-        </button>
+        {sendButton}
       </div>
     </article>
   )
@@ -202,22 +275,45 @@ export function InboxReviewPage() {
     const map = new Map<string, InboxReviewDemand[]>()
     for (const d of data?.demands || []) {
       if (kind !== 'all' && (d.kind === 'admin' ? 'admin' : 'code') !== kind) continue
-      const list = map.get(d.contact_name) || []
+      const key = clientKey(d)
+      const list = map.get(key) || []
       list.push(d)
-      map.set(d.contact_name, list)
+      map.set(key, list)
     }
     return [...map.entries()]
   }, [data, kind])
+  const [closed, setClosed] = useState(readClosed)
+  const [openIds, setOpenIds] = useState<Set<string>>(() => new Set())
+  const saveClosed = (next: Set<string>) => {
+    setClosed(next)
+    try { localStorage.setItem(CLOSED_KEY, JSON.stringify([...next])) } catch { /* storage unavailable */ }
+  }
+  const toggleDemand = useCallback((id: string) => setOpenIds(prev => toggled(prev, id)), [])
+  const expandAll = () => {
+    saveClosed(new Set())
+    setOpenIds(new Set((data?.demands || []).map(d => d.id)))
+  }
+  const collapseAll = () => {
+    saveClosed(new Set((data?.demands || []).map(clientKey)))
+    setOpenIds(new Set())
+  }
   const adminCount = (data?.demands || []).filter(d => d.kind === 'admin').length
 
   return (
     <div className="h-full overflow-y-auto">
-      <div className="mx-auto max-w-[1100px] px-6 py-5">
-        <div className="mb-4 flex flex-wrap items-baseline gap-3">
+      <div className="mx-auto max-w-[1100px] px-6 py-4">
+        <div className="mb-3 flex flex-wrap items-center gap-3">
           <h1 className="text-lg font-semibold">WhatsApp review</h1>
           <span className="text-xs text-muted-foreground">{data ? `${data.count} waiting` : ''}</span>
+          <span className="flex-1" />
+          {groups.length > 0 && (
+            <div className="flex items-center gap-3 text-[11px] text-muted-foreground">
+              <button onClick={expandAll} className="hover:text-foreground">Expand all</button>
+              <button onClick={collapseAll} className="hover:text-foreground">Collapse all</button>
+            </div>
+          )}
           {adminCount > 0 && (
-            <div className="ml-auto flex rounded border p-0.5 text-[11px]">
+            <div className="flex rounded border p-0.5 text-[11px]">
               {(['all', 'code', 'admin'] as const).map(k => (
                 <button key={k} onClick={() => setKind(k)}
                   className={cn('rounded px-2 py-0.5', kind === k ? 'bg-accent text-foreground' : 'text-muted-foreground')}>
@@ -231,16 +327,29 @@ export function InboxReviewPage() {
         {error && <p className="text-sm text-destructive">{(error as Error).message}</p>}
         {isLoading && <p className="text-sm text-muted-foreground">Loading…</p>}
         {data && data.demands.length === 0 && <p className="text-sm text-muted-foreground">Nothing to review.</p>}
-        {groups.map(([client, list]) => (
-          <section key={client} className="mb-6">
-            <h2 className="mb-2 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
-              {client} <span className="tabular-nums text-subtle-foreground">{list.length}</span>
-            </h2>
-            <div className="space-y-3">
-              {list.map(d => <DemandCard key={`${d.id}:${d.merged_at ?? ''}`} d={d} projects={projectList} webUrl={data!.url} />)}
-            </div>
-          </section>
-        ))}
+        {groups.map(([client, list]) => {
+          const isOpen = !closed.has(client)
+          const Chevron = isOpen ? ChevronDown : ChevronRight
+          return (
+            <section key={client} className="mb-3">
+              <h2>
+                <button onClick={() => saveClosed(toggled(closed, client))} aria-expanded={isOpen}
+                  className="flex w-full items-center gap-1.5 py-1 text-left text-xs font-medium text-muted-foreground transition-colors hover:text-foreground">
+                  <Chevron className="h-3.5 w-3.5 shrink-0" />
+                  <span className="truncate">{list[0].contact_name}</span>
+                  <span className="tabular-nums text-subtle-foreground">{list.length}</span>
+                </button>
+              </h2>
+              {/* Hidden, not unmounted: text still being saved is not lost when a client folds. */}
+              <div className={cn('space-y-1.5 pt-1', !isOpen && 'hidden')}>
+                {list.map(d => (
+                  <DemandCard key={`${d.id}:${d.merged_at ?? ''}`} d={d} open={openIds.has(d.id)} onToggle={toggleDemand}
+                    projects={projectList} webUrl={data!.url} />
+                ))}
+              </div>
+            </section>
+          )
+        })}
       </div>
     </div>
   )

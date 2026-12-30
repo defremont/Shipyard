@@ -546,7 +546,9 @@ export function reorderTasks(projectId: string, taskIds: string[]): Promise<Task
     for (let i = 0; i < taskIds.length; i++) {
       const task = tasks.find(t => t.id === taskIds[i]);
       if (task) {
-        reordered.push({ ...task, order: i, updatedAt: new Date().toISOString() });
+        // Dragging one card renumbers the whole board: that is not an edit, and
+        // bumping updatedAt would make every task look just modified.
+        reordered.push({ ...task, order: i });
       }
     }
 

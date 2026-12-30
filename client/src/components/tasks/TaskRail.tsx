@@ -16,6 +16,7 @@ import {
   DropdownMenu, DropdownMenuContent, DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { cn } from '@/lib/utils'
+import { format } from 'date-fns'
 import { parseSearchTerms, taskMatchesTerms } from '@/lib/taskSearch'
 import { TaskSearchBox } from './TaskSearchBox'
 import { RailGitStatus } from './RailGitStatus'
@@ -79,6 +80,27 @@ function byDoneAt(a: Task, b: Task): number {
   return (b.doneAt || b.updatedAt).localeCompare(a.doneAt || a.updatedAt)
 }
 
+/** When the task last changed, and whether that was it coming in, an edit or its end. */
+function lastChange(task: Task): { label: string; date: string; title: string } | null {
+  const iso = (task.status === 'done' && task.doneAt) || task.updatedAt
+  const at = new Date(iso)
+  if (isNaN(at.getTime())) return null
+  const created = new Date(task.createdAt)
+  const label = task.status === 'done' && task.doneAt
+    ? 'Done'
+    : at.getTime() - created.getTime() < 60_000 ? 'Added' : 'Updated'
+  const full = 'd MMM yyyy, HH:mm'
+  const thisYear = at.getFullYear() === new Date().getFullYear()
+  return {
+    label,
+    date: format(at, thisYear ? 'd MMM, HH:mm' : full),
+    title: [
+      !isNaN(created.getTime()) && `Added ${format(created, full)}`,
+      label !== 'Added' && `${label} ${format(at, full)}`,
+    ].filter(Boolean).join('\n'),
+  }
+}
+
 const RailTask = memo(function RailTask({ task, session, onOpen, onRun, onMove, onEdit }: {
   task: Task
   session?: TerminalTabInfo
@@ -91,6 +113,7 @@ const RailTask = memo(function RailTask({ task, session, onOpen, onRun, onMove, 
   const PriorityIcon = priority.icon
   const done = task.status === 'done'
   const live = session && session.status !== 'exited'
+  const change = lastChange(task)
 
   return (
     <ContextMenu>
@@ -116,12 +139,17 @@ const RailTask = memo(function RailTask({ task, session, onOpen, onRun, onMove, 
             : <PriorityIcon className={cn('h-3 w-3', priority.color)} />}
       </span>
       <span className={cn(
-        'line-clamp-2 min-w-0 flex-1 text-xs leading-snug',
+        'min-w-0 flex-1 text-xs leading-snug',
         done ? 'text-muted-foreground' : 'text-foreground/90'
       )}>
-        {task.title}
+        <span className="line-clamp-2">{task.title}</span>
         {live && session.requestedBy && <ClientRequestedBadge author={session.requestedBy} className="mt-0.5 flex" />}
         {!live && <BlockerBadge task={task} className="mt-0.5 flex" />}
+        {change && (
+          <span title={change.title} className="mt-0.5 block text-[10px] tabular-nums text-subtle-foreground">
+            {change.label} {change.date}
+          </span>
+        )}
       </span>
       <span className="mt-0.5 shrink-0 whitespace-nowrap text-[10px] tabular-nums text-subtle-foreground transition-opacity group-hover:opacity-0">
         {task.number != null && `#${task.number}`}

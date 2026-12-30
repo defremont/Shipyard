@@ -250,7 +250,9 @@ nome do cliente repetido 3 vezes). O que ja esta implementado:
   primeiro —, `priority` ou `board`, a ordem manual do kanban); Done e sempre
   a mais recente primeiro. Mover de coluna: no hover, a seta (→ In Progress,
   sem abrir agente) e o check (Done); o resto no botao direito ("Move to").
-  Usa `useUpdateTask`, o mesmo caminho do board
+  Usa `useUpdateTask`, o mesmo caminho do board. Cada cartao traz a data da
+  ultima mudanca (`lastChange`): Added, Updated ou Done. Por isso `reorderTasks`
+  **nao** mexe em `updatedAt`: arrastar um cartao renumera o board inteiro
 - A TaskRail tem **busca** (`TaskSearchBox`, mesma regra do board: `#97` casa
   so o numero). Com filtro, toda secao com resultado abre e o Done nao corta
 - **Rodape de git da TaskRail** (`RailGitStatus`): responde "o agente fez
@@ -1415,7 +1417,10 @@ globais sao mantidas) — usuarios reconectam cada milestone manualmente.
   `POST .../approve|discard`) para `/api/shipyard/review` e
   `/api/shipyard/demands/:id` do inbox, que usam os mesmos handlers da area
   web. O PATCH so deixa passar os campos da revisao. Contagem a cada 60 s,
-  lista a cada 30 s com a pagina aberta
+  lista a cada 30 s com a pagina aberta. Layout compacto: cada demanda e uma
+  linha (titulo, projeto, avisos, idade, Send) que abre no clique; o que o
+  cliente disse rola dentro do cartao (`max-h-60`). Cliente recolhido fica em
+  `shipyard:inbox-review-closed`; "Expand all"/"Collapse all" no topo
 - **Portal do cliente** (v1.39): o sync manda `accepts: ['context', 'portal']` e a
   resposta pode trazer `portalActions` (`comment`, `create`, `update`, `move`),
   aplicadas por `applyPortalAction` com `needsReview: true`. Comentario vai para
